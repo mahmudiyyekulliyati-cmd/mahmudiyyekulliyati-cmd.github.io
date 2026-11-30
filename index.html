@@ -30,6 +30,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script>
 /* Tema, sayfa çizilmeden önce uygulanır (yanıp sönmeyi önler) */
+// Çevrimdışı Android uygulamasının içinde mi açıldı? (uygulama kendi kimliğini tarayıcı bilgisine ekler)
+window.UYGULAMA_ICI = /EvradMahmudiyyeApp/.test(navigator.userAgent);
 (function(){ try{ var t=localStorage.getItem('em_tema'); if(t==='dark'||t==='light') document.documentElement.setAttribute('data-theme', t); }catch(e){} })();
 </script>
 <link rel="stylesheet" href="assets/fonts/yazitipleri.css">
@@ -113,6 +115,11 @@ h1,h2,h3,h4{ font-family:'Salavat','Cormorant Garamond', serif; font-weight:600;
 .ozel-banner[data-ay]{ cursor:pointer; transition:border-color .15s; }
 .ozel-banner[data-ay]:hover{ border-color:var(--crimson-dark); }
 .ozel-banner-uyari{ background:linear-gradient(135deg, #f4ead8, var(--paper-raised)); border-color:#c9a96b; }
+.ozel-banner-dugmeler{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:12px; }
+.ozel-banner-dugme{ display:inline-block; padding:5px 11px; border-radius:999px; border:1px solid var(--crimson); background:var(--paper-raised); color:var(--crimson-dark); font-family:'Salavat','EB Garamond',serif; font-size:.82rem; line-height:1.35; text-decoration:none; transition:background .15s, color .15s; }
+.ozel-banner-dugme:hover, .ozel-banner-dugme:focus-visible{ background:var(--crimson); color:#fff; }
+.ozel-banner-uyari .ozel-banner-dugme{ border-color:#c9a96b; color:#8a6a2e; }
+.ozel-banner-uyari .ozel-banner-dugme:hover{ background:#c9a96b; color:#fff; }
 .ozel-banner-uyari .ozel-banner-baslik{ color:#8a6a2e; }
 .vakit-widget{ margin-top:14px; padding:16px 18px; border-radius:12px; background:var(--paper-card); border:1px solid var(--line); }
 .vakit-widget-baslik{ font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft); margin-bottom:10px; text-align:center; }
@@ -291,7 +298,7 @@ h1,h2,h3,h4{ font-family:'Salavat','Cormorant Garamond', serif; font-weight:600;
 .article-bullets li, .article-numbered li, .article-lettered li{ font-family:'Salavat','EB Garamond',serif; font-size:1.06rem; line-height:1.85; color:var(--ink); margin-bottom:12px; text-align:justify; text-align-last:left; }
 .sigha-block{ background:var(--paper-card); border:1px solid var(--line); border-radius:14px; padding:22px 26px; margin:0 0 22px; }
 .sigha-block-duz{ background:none; border:none; border-radius:0; padding:0; margin:0 0 16px; }
-.sigha-translation{ font-family:'Salavat','EB Garamond',serif; font-size:1.02rem; line-height:1.8; color:var(--ink-soft); font-style:italic; text-align:justify; text-align-last:left; }
+.sigha-translation{ font-family:'Salavat','EB Garamond',serif; font-size:calc(1.02rem * var(--dua-scale, 1)); line-height:1.8; color:var(--ink-soft); font-style:italic; text-align:justify; text-align-last:left; }
 .inline-ar{ font-family:'Shaikh Hamdullah Mushaf','Scheherazade New', serif; font-size:1.2em; direction:rtl; unicode-bidi:embed; }
 .ayet-mark{ color:var(--gold); font-weight:700; }
 .article-image{ margin:20px 0; text-align:center; }
@@ -388,8 +395,8 @@ h1,h2,h3,h4{ font-family:'Salavat','Cormorant Garamond', serif; font-weight:600;
   .flow-surface{ padding:6px 18px; }
   .flow-entry.flash{ margin:0 -18px; padding:20px 18px; }
   .back-bar{ margin:-24px -16px 20px; padding:12px 16px; top:41px; }
-  .arabic{ font-size:1.55rem; line-height:2.05; }
-  .tr-text{ font-size:1.08rem; }
+  .arabic{ font-size:calc(1.55rem * var(--dua-scale, 1)); line-height:2.05; }
+  .tr-text{ font-size:calc(1.08rem * var(--dua-scale, 1)); }
   .topnav{ padding:0 12px; }
   .topnav button{ padding:12px 11px; font-size:12.5px; }
 }
@@ -423,6 +430,7 @@ h1,h2,h3,h4{ font-family:'Salavat','Cormorant Garamond', serif; font-weight:600;
 html{ scrollbar-color:var(--scroll-thumb) var(--paper); }
 .ozel-banner-uyari{ background:linear-gradient(135deg, var(--info-bg), var(--paper-raised)); }
 .ozel-banner-uyari .ozel-banner-baslik{ color:var(--gold-text); }
+.ozel-banner-uyari .ozel-banner-dugme{ color:var(--gold-text); }
 .vakit-kutu.vakit-aktif .vakit-ad, .vakit-kutu.vakit-aktif .vakit-saat,
 .etiket-chip-aktif, .lang-toggle button.active, .search-btn.active, .ana-banner{ color:var(--on-accent); }
 
@@ -486,6 +494,8 @@ html{ scrollbar-color:var(--scroll-thumb) var(--paper); }
 .okundu-btn{ font-family:'Salavat','Inter',sans-serif; font-size:12.5px; font-weight:600; color:var(--crimson-dark); background:var(--paper-card); border:1px solid var(--line); border-radius:100px; padding:7px 15px; cursor:pointer; }
 .okundu-btn:hover{ border-color:var(--crimson); }
 .okundu-btn.aktif{ background:var(--crimson); border-color:var(--crimson); color:var(--on-accent); }
+.okundu-btn .ok-isaret{ display:none; }
+.okundu-btn.aktif .ok-isaret{ display:inline; margin-right:5px; }
 .ana-kart-vird-satir.okundu{ color:var(--ink-soft); }
 .okundu-isaret{ color:var(--crimson); font-weight:700; margin-right:6px; }
 .ana-kart-not{ margin-top:8px; font-size:.85rem; font-style:italic; color:var(--ink-soft); }
@@ -530,6 +540,13 @@ html{ scrollbar-color:var(--scroll-thumb) var(--paper); }
 .tp-rozet-yonetici{ background:var(--gold-soft); color:var(--ink); }
 .tp-rozet-bekliyor{ background:var(--info-bg); color:var(--gold-text); border:1px solid var(--gold-soft); }
 .tp-rozet-gizli{ background:var(--line); color:var(--ink-soft); }
+.tp-rozet-moderator{ background:var(--info-bg); color:var(--gold-text); border:1px solid var(--gold-soft); }
+.tp-sayac{ color:var(--crimson); font-weight:700; }
+.tp-tam-genis{ width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--paper-card); color:var(--ink); font:inherit; }
+.profil-yetki{ justify-content:center; margin-top:14px; gap:8px; }
+.kvkk-onay{ display:flex; gap:8px; align-items:flex-start; font-size:.9rem; line-height:1.5; color:var(--ink-soft); margin:4px 0 12px; text-align:left; }
+.kvkk-onay input{ margin-top:4px; flex:none; width:16px; height:16px; accent-color:var(--crimson); }
+.iletisim-robot{ display:flex; justify-content:center; min-height:65px; margin-bottom:10px; }
 .tp-tarih{ font-family:'Salavat','Inter',sans-serif; font-size:12px; color:var(--ink-soft); }
 .tp-kucuk{ font-family:'Salavat','Inter',sans-serif; font-size:12px; color:var(--ink-soft); }
 .tp-bos{ padding:24px 4px; text-align:center; font-family:'Salavat','Inter',sans-serif; font-size:13.5px; color:var(--ink-soft); font-style:italic; }
@@ -571,6 +588,10 @@ html{ scrollbar-color:var(--scroll-thumb) var(--paper); }
 .tp-yonetim-bas{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
 .tp-bildirimler summary{ cursor:pointer; margin-top:10px; font-weight:600; color:var(--gold-text); }
 .tp-bildirim{ padding:6px 0; border-bottom:1px solid var(--line-soft); }
+.tp-bildirim-alinti{ margin:6px 0; padding:6px 10px; border-left:3px solid var(--line); background:var(--paper); font-size:.92em; color:var(--ink-soft); overflow-wrap:anywhere; }
+.tp-kod-form{ display:flex; gap:8px; align-items:center; margin:8px 0 6px; flex-wrap:wrap; }
+.tp-kod{ width:8.5em; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--paper-card); color:var(--ink); font-size:16px; letter-spacing:.3em; text-align:center; font-variant-numeric:lining-nums tabular-nums; }
+.tp-robot{ min-height:65px; margin:4px 0 10px; display:flex; justify-content:center; }
 .tp-form{ display:flex; flex-direction:column; gap:12px; margin:8px 0 12px; }
 .tp-form select{ padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--paper); color:var(--ink); font-family:'Salavat','Inter',sans-serif; }
 .tp-onay{ display:flex; gap:8px; align-items:flex-start; font-family:'Salavat','Inter',sans-serif; font-size:12.5px; color:var(--ink-soft); line-height:1.5; cursor:pointer; }
@@ -609,6 +630,16 @@ html{ scrollbar-color:var(--scroll-thumb) var(--paper); }
   .size-toggle, .lang-toggle{ flex:none; }
   .arac-sag{ flex-wrap:nowrap; }
   .okundu-btn{ white-space:nowrap; flex:none; }
+  /* Telefonda bütün düğmeler tek satıra sığsın */
+  .vird-toolbar{ gap:6px; justify-content:space-between; padding-left:12px; padding-right:12px; }
+  .arac-sag{ gap:6px; }
+  .size-toggle button{ padding:6px 8px; }
+  .lang-toggle button{ padding:7px 9px; }
+  .arac-btn{ padding:8px; }
+  .okundu-btn{ position:relative; display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; padding:0; font-size:15px; color:var(--ink-soft); }
+  .okundu-btn .ok-yazi{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .okundu-btn .ok-isaret, .okundu-btn.aktif .ok-isaret{ display:inline; margin:0; }
+  .okundu-btn.aktif{ color:var(--on-accent); }
 }
 
 /* Bölüm başlıklarının iki yanındaki çizgilerin ortasında gül motifi */
@@ -660,6 +691,9 @@ html{ scrollbar-color:var(--scroll-thumb) var(--paper); }
 .sayac-btn.tamam .sayac-deger small{ color:var(--on-accent); opacity:.85; }
 .sayac-btn.tamam .sh-on{ stroke:var(--gold); }
 .sayac-btn.vurus, .zk-daire.vurus{ animation:vurus .18s ease; }
+.sayac-btn{ cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+.haptik-katman{ position:absolute; inset:0; z-index:3; border-radius:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.haptik-anahtar{ position:absolute; left:50%; top:50%; width:1px; height:1px; margin:0; opacity:0; pointer-events:none; }
 @keyframes vurus{ 50%{ transform:scale(.94); } }
 .sayac-sifirla{ width:30px; height:30px; border-radius:50%; border:1px solid var(--line); background:var(--paper-card); color:var(--ink-soft); cursor:pointer; font-size:15px; line-height:1; }
 .sayac-sifirla:hover{ color:var(--crimson-dark); border-color:var(--crimson); }
@@ -692,7 +726,46 @@ html{ scrollbar-color:var(--scroll-thumb) var(--paper); }
 .zk-serbest-hedef[hidden]{ display:none; }
 .zk-serbest-hedef input{ width:110px; padding:7px 10px; border:1px solid var(--line); border-radius:10px; background:var(--paper); color:var(--ink); }
 .zk-alt{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
-.zk-toplam{ margin-top:10px; }
+/* zikirmatik: seçili zikrin özeti ve zikir defteri */
+.zk-ozet{ margin:14px auto 0; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.zk-ozet-ad{ font-family:'Salavat','EB Garamond',serif; font-size:.92rem; color:var(--ink-soft); }
+.zk-ozet-sayilar{ display:flex; gap:14px; font-family:'Salavat','Inter',sans-serif; font-size:12px; color:var(--ink-soft); }
+.zk-ozet-sayilar b{ font-size:15px; color:var(--crimson-dark); font-variant-numeric:lining-nums tabular-nums; margin-right:3px; }
+.zk-defter-ac{ margin:12px auto 0; display:inline-flex; align-items:center; gap:7px; padding:8px 16px; border-radius:100px; border:1px solid var(--gold-soft); background:linear-gradient(135deg, var(--paper), var(--paper-raised)); color:var(--crimson-dark); font-family:'Salavat','Inter',sans-serif; font-size:13px; font-weight:600; cursor:pointer; transition:border-color .15s, transform .15s; }
+.zk-defter-ac:hover{ border-color:var(--crimson); transform:translateY(-1px); }
+.zk-pencere.defter-acik > :not(.zk-defter-kutu){ display:none; }
+.zk-defter{ text-align:left; animation:zkDefterGir .22s ease; }
+@keyframes zkDefterGir{ from{ opacity:0; transform:translateX(14px); } to{ opacity:1; transform:none; } }
+.zk-geri{ border:none; background:none; font-size:1.6rem; line-height:1; color:var(--crimson-dark); cursor:pointer; padding:2px 8px 4px 0; }
+.zk-defter .zk-bas h3{ flex:1; }
+.zk-defter-ozet{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0 14px; }
+.zk-defter-ozet > div{ background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:10px 6px; text-align:center; display:flex; flex-direction:column; gap:2px; }
+.zk-defter-ozet b{ font-family:'Salavat','Cormorant Garamond',serif; font-size:1.55rem; line-height:1.1; color:var(--crimson-dark); font-variant-numeric:lining-nums tabular-nums; }
+.zk-defter-ozet span{ font-family:'Salavat','Inter',sans-serif; font-size:11px; color:var(--ink-soft); }
+.zk-defter-ozet .ates{ border-color:var(--gold); background:linear-gradient(160deg, var(--paper-raised), var(--info-bg)); }
+.zk-defter-ozet .ates b::after{ content:' ✦'; font-size:.8rem; color:var(--gold); vertical-align:middle; }
+.zk-defter-kart{ border:1px solid var(--line); border-radius:16px; padding:12px 14px; margin-bottom:10px; background:var(--paper); }
+.zk-defter-kart.secili{ border-color:var(--gold-soft); box-shadow:inset 3px 0 0 var(--crimson); }
+.zk-defter-ust{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+.zk-defter-ad{ font-family:'Salavat','EB Garamond',serif; font-weight:600; font-size:1.02rem; color:var(--ink); }
+.zk-defter-toplam{ font-family:'Salavat','Inter',sans-serif; font-weight:700; font-size:14px; color:var(--crimson-dark); font-variant-numeric:lining-nums tabular-nums; white-space:nowrap; }
+.zk-defter-toplam small{ font-weight:400; font-size:11px; color:var(--ink-soft); }
+.zk-defter-govde{ display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-top:8px; }
+.zk-defter-bugun{ display:flex; flex-direction:column; min-width:4.5em; }
+.zk-defter-bugun b{ font-family:'Salavat','Cormorant Garamond',serif; font-size:1.7rem; line-height:1; color:var(--ink); font-variant-numeric:lining-nums tabular-nums; }
+.zk-defter-bugun span{ font-family:'Salavat','Inter',sans-serif; font-size:11px; color:var(--ink-soft); }
+.zk-defter-bugun em{ font-style:normal; font-family:'Salavat','Inter',sans-serif; font-size:11px; color:var(--gold-text); margin-top:3px; }
+.zk-cubuklar{ display:flex; gap:4px; align-items:flex-end; height:58px; flex:1; max-width:230px; }
+.zk-cubuk{ flex:1; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:3px; }
+.zk-cubuk i{ display:block; width:100%; max-width:18px; min-height:0; border-radius:5px 5px 2px 2px; background:var(--gold-soft); transition:height .3s ease; }
+.zk-cubuk.bugun i{ background:var(--crimson); }
+.zk-cubuk small{ font-family:'Salavat','Inter',sans-serif; font-size:9px; letter-spacing:-.01em; white-space:nowrap; color:var(--ink-soft); line-height:1; }
+.zk-cubuk.bugun small{ color:var(--crimson-dark); font-weight:700; }
+.zk-cubuk:has(i[style="height:0%"]) i{ height:3px !important; opacity:.5; }
+.zk-defter-alt{ margin-top:8px; font-family:'Salavat','Inter',sans-serif; font-size:11.5px; color:var(--ink-soft); }
+.zk-defter-onceki{ text-align:center; margin:4px 0 0; }
+.zk-defter-bos{ text-align:center; padding:26px 10px; color:var(--ink-soft); font-family:'Salavat','EB Garamond',serif; }
+.zk-defter-not{ text-align:center; font-family:'Salavat','Inter',sans-serif; font-size:11px; color:var(--ink-soft); opacity:.8; margin:10px 0 0; }
 .ana-kart-zikir{ display:flex; align-items:center; gap:14px; }
 .ana-zikir-ikon{ width:46px; height:46px; flex:none; border-radius:50%; background:var(--crimson-wash); color:var(--crimson-dark); display:inline-flex; align-items:center; justify-content:center; }
 .ana-kart-zikir .ana-kart-baslik, .ana-kart-zikir .ana-kart-isim{ display:block; }
@@ -718,6 +791,22 @@ html{ scrollbar-color:var(--scroll-thumb) var(--paper); }
 .tp-tehlike-btn{ color:var(--crimson-dark); }
 .sesli-not{ text-align:center; margin-top:10px; min-height:1em; }
 @media (max-width:520px){ .sesli-kisiler{ grid-template-columns:repeat(3, 1fr); gap:10px; } .sesli-avatar{ width:54px; height:54px; font-size:1.35rem; } }
+
+/* Topluluk: resimler */
+.tp-resim-izgara{ display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:14px; }
+.tp-resim-izgara .tp-bos{ grid-column:1/-1; }
+.tp-resim-kart{ display:flex; flex-direction:column; text-align:left; padding:0; border:1px solid var(--line); border-radius:14px; overflow:hidden; background:var(--paper-card); cursor:pointer; font:inherit; color:var(--ink); transition:border-color .15s, transform .15s; }
+.tp-resim-kart:hover{ border-color:var(--crimson); transform:translateY(-1px); }
+.tp-resim-kucuk{ display:block; aspect-ratio:4/3; background:var(--paper); overflow:hidden; }
+.tp-resim-kucuk img{ width:100%; height:100%; object-fit:cover; display:block; }
+.tp-resim-bilgi{ display:flex; flex-direction:column; gap:2px; padding:10px 12px 12px; }
+.tp-resim-baslik{ font-family:'Salavat','Cormorant Garamond',serif; font-weight:700; font-size:1.05rem; color:var(--crimson-dark); line-height:1.3; }
+.tp-resim-buyuk{ margin:6px 0 16px; text-align:center; }
+.tp-resim-buyuk img{ max-width:100%; height:auto; max-height:80vh; border-radius:12px; border:1px solid var(--line); background:var(--paper); }
+.tp-resim-onizleme{ margin-top:8px; display:flex; flex-direction:column; gap:4px; }
+.tp-resim-onizleme img{ max-width:100%; max-height:260px; object-fit:contain; border-radius:10px; border:1px solid var(--line); align-self:flex-start; }
+.tp-son-resim img{ width:100%; max-height:220px; object-fit:cover; border-radius:10px; margin:6px 0 4px; display:block; }
+@media (max-width:520px){ .tp-resim-izgara{ grid-template-columns:repeat(2, 1fr); gap:10px; } .tp-resim-bilgi{ padding:8px 9px 10px; } .tp-resim-baslik{ font-size:.95rem; } }
 
 /* Uygulamayı indir */
 .uyg-dugmeler{ display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
@@ -761,9 +850,6 @@ html{ scrollbar-color:var(--scroll-thumb) var(--paper); }
 .ko-ust{ display:flex; gap:8px; align-items:baseline; min-width:0; margin-bottom:6px; }
 .ko-kari{ flex:none; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--gold-text); }
 .ko-yer{ font-size:12.5px; color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.ko-ilerleme{ display:flex; align-items:center; gap:8px; margin-bottom:6px; }
-.ko-ilerleme input{ flex:1; accent-color:var(--crimson); }
-.ko-zaman{ font-size:11.5px; color:var(--ink-soft); white-space:nowrap; font-variant-numeric:tabular-nums; }
 .ko-alt{ display:flex; align-items:center; gap:6px; }
 .ko-btn{ width:38px; height:38px; flex:none; border-radius:50%; border:1px solid var(--line); background:var(--paper); color:var(--crimson-dark); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; font-size:13px; }
 .ko-btn:hover{ border-color:var(--crimson); }
@@ -1069,13 +1155,14 @@ const SECTIONS = [
 const ILETISIM_FORM_ADRESI = "";
 // Form adresi yoksa, "Gönder" düğmesi kullanıcının e-posta uygulamasını bu adrese açar.
 const ILETISIM_EPOSTA = "mahmudiyyekulliyati@gmail.com";
-// "Yazılar" (yönetici yazıları + üye yorumları) bölümü için Firebase proje ayarları.
-// Firebase konsolundan kopyalanan nesneyi buraya yapıştırın (YAYIN-REHBERI.md'ye bakın).
-// Örnek: { apiKey:"...", authDomain:"proje.firebaseapp.com", projectId:"proje", appId:"..." }
-// Boş (null) bırakılırsa bölüm yayındaki sitede gizlenir; bilgisayarınızda deneme modunda açılır.
-// Sesli odalar için TURN anahtarı veren Cloudflare Worker adresi (boşsa sadece STUN kullanılır)
-const SES_TURN_ADRESI = "https://ses.evradimahmudiyye.com";
-const FIREBASE_AYARLARI = { apiKey:"AIzaSyA9D55d97dmIzkli920x1mareVSZsxnKjI", authDomain:"evrad-mahmudiyye.firebaseapp.com", projectId:"evrad-mahmudiyye", storageBucket:"evrad-mahmudiyye.firebasestorage.app", messagingSenderId:"332827959711", appId:"1:332827959711:web:3ab49ec47753768ab41daa" };
+// Topluluk (üyelik, yazılar, resimler, sohbet, sesli odalar) sunucusu: Cloudflare Worker + D1.
+// Kod: cloudflare/topluluk-worker.js — kurulum: YAYIN-REHBERI.md → «Topluluk sunucusu».
+// Boş bırakılırsa bölüm yayındaki sitede gizlenir; bilgisayarınızda deneme modunda açılır.
+const TOPLULUK_API = "https://ses.evradimahmudiyye.com";
+// Robot koruması (Cloudflare Turnstile) site anahtarı; boşsa kullanılmaz.
+const TURNSTILE_SITE_ANAHTARI = "";
+// Sesli odalar için TURN anahtarı veren adres (boşsa sadece STUN kullanılır)
+const SES_TURN_ADRESI = TOPLULUK_API ? TOPLULUK_API + "/api/turn" : "";
 
 /* ================= HAFIZA (tarayıcıda saklanan kişisel tercihler) ================= */
 function hafizaOku(k, varsayilan){ try{ const v = localStorage.getItem(k); return v===null ? varsayilan : v; }catch(e){ return varsayilan; } }
@@ -1097,6 +1184,22 @@ function changeDuaScale(delta){
 function setLangMode(m){ langMode = m; hafizaYaz('em_dil', m); }
 
 /* ================= KİŞİSEL ÖZELLİKLER (bu tarayıcıda saklanır) ================= */
+/* Titreşim: Android'de navigator.vibrate; iPhone'da (Safari bu özelliği desteklemez)
+   gizli bir «switch» kutusuna dokunularak iOS 18 ve sonrasının dokunsal geri bildirimi kullanılır. */
+/* Titreşim
+   - Android vb.: navigator.vibrate.
+   - iPhone: Safari titreşim izni vermez; tek yol, kullanıcının parmağının gerçekten bir «switch» kutusuna
+     dokunmasıdır (iOS 26.5'ten beri kodla tetiklenen dokunuş tık üretmez). Bu yüzden zikirmatik dairesinin ve
+     sayaçların üstünde görünmez bir anahtar katmanı (HAPTIK_KATMAN) durur; dokunuş o anahtarı çevirir ve iPhone
+     hafif bir tık verir. Katmanın içindeki kutuya gelen ikinci (yapay) tıklama sayılmaz. */
+const HAPTIK_KATMAN = `<label class="haptik-katman" aria-hidden="true"><input type="checkbox" switch class="haptik-anahtar" tabindex="-1"></label>`;
+function haptikTiklamasiMi(e){ return !!(e && e.target && e.target.classList && e.target.classList.contains('haptik-anahtar')); }
+function titresimVer(desen){
+  const dizi = Array.isArray(desen) ? desen : [desen];
+  // Çok kısa titreşimleri bazı telefonlar hiç hissettirmez; en az 30 ms
+  const duzgun = dizi.map((x,i)=> i%2===0 ? Math.max(30, x) : x);
+  try{ if(navigator.vibrate) navigator.vibrate(duzgun.length===1 ? duzgun[0] : duzgun); }catch(_){}
+}
 function jsonOku(k, v){ try{ const x = hafizaOku(k, null); return x===null ? v : JSON.parse(x); }catch(e){ return v; } }
 function jsonYaz(k, v){ hafizaYaz(k, JSON.stringify(v)); }
 function duzMetin(s){ return String(s||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim(); }
@@ -1253,7 +1356,7 @@ function route(){
   try{
     const parca = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
     const bolum = parca[0] || 'anasayfa';
-    if(!['yazilar','sohbet','profil','uye'].includes(bolum)) Topluluk.temizle();
+    if(!['yazilar','resimler','sohbet','profil','uye'].includes(bolum)) Topluluk.temizle();
     if(GROUP_KEYS.includes(bolum) && parca[1]){
       const item = FIHRIST.flatMap(s=>s.items).find(i=>i.no===Number(parca[1]));
       if(!item){ goSection(bolum); return; }
@@ -1275,6 +1378,11 @@ function route(){
       return;
     }
     if(bolum==='gizlilik' || bolum==='uygulama'){ goSection(bolum); return; }
+    if(bolum==='resimler'){
+      activeSection = 'yazilar'; buildTopnav(); closeGlobalSearch();
+      if(parca[1]) Topluluk.renderResim(decodeURIComponent(parca[1])); else Topluluk.renderResimler();
+      return;
+    }
     if(bolum==='sohbet' || bolum==='profil' || bolum==='uye'){
       activeSection = 'yazilar'; buildTopnav(); closeGlobalSearch();
       if(bolum==='sohbet') (parca[1] ? Topluluk.renderOda(parca[1]) : Topluluk.renderSohbetListe());
@@ -1653,68 +1761,38 @@ function konumSecimiDegisti(deger){
 
 /* ================= KANDİL / BAYRAM / UYARI TAKVİMİ ================= */
 const KADIR_ALT_NOT = "Rivâyetlere göre: Bu gece, Kadir Gecesi olma ihtimali taşıyan gecelerden birine denk gelmektedir.";
+// Banner tanımları «banner listesi» dosyasından üretilmiştir.
+// gun: sayı ya da 'regaib' (Receb'in ilk Cuması), 'safer-ilk' / 'safer-son' (Safer'in ilk/son Çarşambası), 'son' (ayın son günü).
+// gece / gunduz: [mesaj, [[vird no, madde sırası, düğme yazısı], ...]] — null ise o dilimde banner çıkmaz.
+const BANNER_TANIMLARI = [{"ay":1,"gun":1,"tur":"tebrik","gece":["Hicrî Yılbaşımız mübârek olsun!",[[21,0,"Hilâl duâları"],[21,1,"Yeni ay görüldüğünde okunacak Lafza-i Celâl zikri."],[21,2,"Ayın başında okunacak Erba'în-i İdrîsiyyeden otuz dördüncü ism-i şerîf."],[21,3,"Efendimiz (ﷺ)in mübârek omzundaki Mühr-ü şerîfin özelliği."],[21,4,"Bol rızıklara nâil olmak için Hicrî ayın başında Fâtiha sûresi okumak."],[21,5,"Gözün şifâsı için hicrî ayın başında okunacaklar."],[21,6,"Ayın ilk gecesi «اَلسَّلَامُ» «es-Selâmü» ismini yazmak."],[21,7,"Muharrem'in ilk günü yapılacaklar"],[21,8,"Hicrî sene sonu ve başı duâları"],[21,9,"Sene sonunda okunacak saâdet duâsı"],[21,10,"Hızır'ın yeni yıl duâsı"],[21,15,"Sene sonu namazı"],[21,16,"Sene başı namazı"],[21,17,"Muharrem ayı ilk gece namazları"],[21,18,"Muharrem ayı ilk gün namazları"],[21,26,"Muharrem ayı oruçları"]]],"gunduz":["Hicrî Yılbaşımız mübârek olsun!",[]]},{"ay":1,"gun":3,"tur":"tebrik","gece":["Duâların makbûl, orucunun müstehab olduğu Muharrem ayının üçüncü günü mübârek olsun!",[[21,13,"Muharrem ayının üçüncü gecesi'nin ihyâsı ve gününün orucu müstehabtır"],[21,26,"Muharrem ayı oruçları"]]],"gunduz":["Duâların makbûl, orucunun müstehab olduğu Muharrem ayının üçüncü günü mübârek olsun!",[]]},{"ay":1,"gun":10,"tur":"tebrik","gece":["Âşûrâ geceniz mübârek olsun!",[[21,19,"Âşûrâ gecesi namazları"],[21,20,"Sene boyunca bütün kötülüklerden korunmak için Âşûrâ gecesi yapılacaklar"]]],"gunduz":["Âşûrâ gününüz mübârek olsun!",[[21,22,"Âşûrâ günü namazları"],[21,24,"Âşûrâ günü okunacak duâlar"],[21,25,"Âşûrâ günü işlenecek yirmi beş haslet"],[21,21,"Bir senelik kaçırılan amellerin telafisi için sâlih ameller"],[21,23,"Âşûrâ günü İrzâü'l-Husûm namazı"],[27,16,"Haram ayların her onuncu gününde çok önemli bir iş var"],[21,26,"Muharrem ayı oruçları"]]]},{"ay":2,"gun":1,"tur":"uyari","gece":["Safer ayının ilk gecesi",[[22,0,"Hilâl duâları"],[22,1,"Yeni ay görüldüğünde okunacak Lafza-i Celâl zikri."],[22,2,"Ayın başında okunacak Erba'în-i İdrîsiyyeden otuz dördüncü ism-i şerîf."],[22,3,"Efendimiz (ﷺ)in mübârek omzundaki Mühr-ü şerîfin özelliği."],[22,4,"Bol rızıklara nâil olmak için Hicrî ayın başında Fâtiha sûresi okumak."],[22,5,"Gözün şifâsı için hicrî ayın başında okunacaklar."],[22,6,"Ayın ilk gecesi «اَلسَّلَامُ» «es-Selâmü» ismini yazmak."],[22,7,"Safer ayının ilk üç gününde belâlardan korunmak için okunacak duâ"],[22,8,"Safer ayının her günü okunacak bir duâ"],[22,15,"Safer ayının ilk gece namazı"]]],"gunduz":["Safer ayının ilk günü",[]]},{"ay":2,"gun":"safer-ilk","tur":"uyari","gece":["Safer ayının ilk Çarşamba gecesi",[[22,8,"Safer ayının her günü okunacak bir duâ"],[22,11,"Her ayın, özellikle de Safer ayının başında... mühim bir duâ"],[22,14,"Her ayın son çarşambasında... Âyete'l-Kürsî'nin sırrı"],[22,16,"Safer ayının ilk çarşamba gecesi kılınacak namaz"]]],"gunduz":["Safer ayının ilk Çarşamba günü",[[22,8,"Safer ayının her günü okunacak bir duâ"],[22,11,"Her ayın, özellikle de Safer ayının başında... mühim bir duâ"],[22,14,"Her ayın son çarşambasında... Âyete'l-Kürsî'nin sırrı"]]]},{"ay":2,"gun":"safer-son","tur":"uyari","gece":["Safer ayının son Çarşamba gecesi",[[22,8,"Safer ayının her günü okunacak bir duâ"],[22,11,"Her ayın, özellikle de Safer ayının başında... mühim bir duâ"],[22,14,"Her ayın son çarşambasında... Âyete'l-Kürsî'nin sırrı"],[22,17,"Bir yıl boyunca belâlardan korunmak için Safer ayının son çarşamba gecesi okunacaklar"],[22,18,"Safer ayının son çarşambasında tekrarlanmasında hayır olan bir duâ"],[22,19,"Gökten inecek tüm şerlere karşı okunacak duâ"],[22,20,"Safer ayının son çarşamba gecesi namazı"],[22,21,"Safer ayının son çarşamba gecesi bir kaba yazılıp suyu içilecek selâm âyetleri"]]],"gunduz":["Safer ayının son Çarşamba günü",[[22,8,"Safer ayının her günü okunacak bir duâ"],[22,11,"Her ayın, özellikle de Safer ayının başında... mühim bir duâ"],[22,14,"Her ayın son çarşambasında... Âyete'l-Kürsî'nin sırrı"],[22,17,"Bir yıl boyunca belâlardan korunmak için Safer ayının son çarşamba gecesi okunacaklar"],[22,18,"Safer ayının son çarşambasında tekrarlanmasında hayır olan bir duâ"],[22,19,"Gökten inecek tüm şerlere karşı okunacak duâ"],[22,22,"Safer ayının son çarşamba günü namazı"]]]},{"ay":3,"gun":1,"tur":"tebrik","gece":["Rasûlüllâh Efendimizin (ﷺ) dünyayı teşrif ettiği mübârek Rebîulevvel ayınızı tebrîk ederiz!",[[23,0,"Hilâl duâları"],[23,1,"Yeni ay görüldüğünde okunacak Lafza-i Celâl zikri."],[23,2,"Ayın başında okunacak Erba'în-i İdrîsiyyeden otuz dördüncü ism-i şerîf."],[23,3,"Efendimiz (ﷺ)in mübârek omzundaki Mühr-ü şerîfin özelliği."],[23,4,"Bol rızıklara nâil olmak için Hicrî ayın başında Fâtiha sûresi okumak."],[23,5,"Gözün şifâsı için hicrî ayın başında okunacaklar."],[23,6,"Ayın ilk gecesi «اَلسَّلَامُ» «es-Selâmü» ismini yazmak."]]],"gunduz":["Rasûlüllâh Efendimizin (ﷺ) dünyayı teşrif ettiği mübârek Rebîulevvel ayınızı tebrîk ederiz!",[]]},{"ay":3,"gun":12,"tur":"tebrik","gece":["Rasûlüllâh Efendimiz (ﷺ)in Mevlid-i şerîfi'ni tebrîk eder ve Ümmet-i Muhammed (ﷺ) hakkında felâha vesîle olmasını Yüce Rabbimizden niyaz ederiz!",[[23,8,"Rabîulevvel ayının zikirleri"]]],"gunduz":["Rasûlüllâh Efendimiz (ﷺ)in Mevlid-i şerîfi'ni tebrîk eder ve Ümmet-i Muhammed (ﷺ) hakkında felâha vesîle olmasını Yüce Rabbimizden niyaz ederiz!",[]]},{"ay":5,"gun":1,"tur":"tebrik","gece":["Cemâziyelevvel ayınız mübârek olsun!",[[25,0,"Hilâl duâları"],[25,1,"Yeni ay görüldüğünde okunacak Lafza-i Celâl zikri."],[25,2,"Ayın başında okunacak Erba'în-i İdrîsiyyeden otuz dördüncü ism-i şerîf."],[25,3,"Efendimiz (ﷺ)in mübârek omzundaki Mühr-ü şerîfin özelliği."],[25,4,"Bol rızıklara nâil olmak için Hicrî ayın başında Fâtiha sûresi okumak."],[25,5,"Gözün şifâsı için hicrî ayın başında okunacaklar."],[25,6,"Ayın ilk gecesi «اَلسَّلَامُ» «es-Selâmü» ismini yazmak."]]],"gunduz":["Cemâziyelevvel ayınız mübârek olsun!",[]]},{"ay":5,"gun":3,"tur":"tebrik","gece":["Ekserî meşâyıhın kabûlüne göre Kadir Gecesi sayılan bu mübârek gecenizi tebrîk ederiz!",[[25,9,"Cemâziyelevvel ayı üçüncü gecesi namazı"]]],"gunduz":null},{"ay":5,"gun":21,"tur":"tebrik","gece":["Ekserî Evliyâullâha mânevî mi'râcın nasîb olduğu bu mübârek gecenizi tebrîk ederiz!",[[25,10,"Cemâziyelevvel ayı yirmi birinci gecesi namazı"]]],"gunduz":null},{"ay":6,"gun":1,"tur":"tebrik","gece":["Cemâziyelâhir ayınız mübârek olsun!",[[26,0,"Hilâl duâları"],[26,1,"Yeni ay görüldüğünde okunacak Lafza-i Celâl zikri."],[26,2,"Ayın başında okunacak Erba'în-i İdrîsiyyeden otuz dördüncü ism-i şerîf."],[26,3,"Efendimiz (ﷺ)in mübârek omzundaki Mühr-ü şerîfin özelliği."],[26,4,"Bol rızıklara nâil olmak için Hicrî ayın başında Fâtiha sûresi okumak."],[26,5,"Gözün şifâsı için hicrî ayın başında okunacaklar."],[26,6,"Ayın ilk gecesi «اَلسَّلَامُ» «es-Selâmü» ismini yazmak."]]],"gunduz":["Cemâziyelâhir ayınız mübârek olsun!",[]]},{"ay":7,"gun":1,"tur":"tebrik","gece":["Mübârek Üç Aylar'ın başlangıcı olan Receb-i Şerîf'in ilk gecesini tebrîk ederiz!",[[27,0,"Hilâl duâları"],[27,1,"Yeni ay görüldüğünde okunacak Lafza-i Celâl zikri."],[27,2,"Ayın başında okunacak Erba'în-i İdrîsiyyeden otuz dördüncü ism-i şerîf."],[27,3,"Efendimiz (ﷺ)in mübârek omzundaki Mühr-ü şerîfin özelliği."],[27,4,"Bol rızıklara nâil olmak için Hicrî ayın başında Fâtiha sûresi okumak."],[27,5,"Gözün şifâsı için hicrî ayın başında okunacaklar."],[27,6,"Ayın ilk gecesi «اَلسَّلَامُ» «es-Selâmü» ismini yazmak."],[27,7,"Receb-i Şerîfe giriş duâsı"],[27,8,"Receb-i Şerîf ayının ilk gece duâsı"],[27,20,"Receb ayının ilk gecesi akşam ile yatsı arasında kılınacak yirmi rekatlık namaz"],[27,21,"Receb-i Şerîf'in ilk gecesinin fazîletleri namazları"],[27,22,"Receb-i Şerîf'in ilk gecesinde kılınacak on rekâtlık namaz"],[27,23,"Receb-i Şerîf'in ilk gecesinde bütün günahların mağfireti için yatsıdan sonra kılınacak iki rekâtlık namaz"],[27,24,"İrzâü'l-Husûm namazı"],[27,26,"Receb-i Şerîf'in ilk üç gecesinin namazları"],[27,25,"Receb-i Şerîf'in başı, ortası ve sonunda kılınacak namazlar"],[27,36,"Receb-i Şerîf'in nâfile oruçları"]]],"gunduz":["Mübârek Üç Aylar'ın başlangıcı olan Receb-i Şerîf'in ilk gününü tebrîk ederiz!",[]]},{"ay":7,"gun":"regaib","tur":"tebrik","gece":["Regâib Kandiliniz mübarek olsun!",[[27,27,"Receb-i Şerîf ayının ilk cumâ gecesi kılınacak Reğâib namazı"],[27,28,"Receb-i Şerîf ayının ilk perşembesini oruçlu geçirerek cumâ gecesi kılınacak bir namaz"],[27,25,"Receb-i Şerîf'in başı, ortası ve sonunda kılınacak namazlar"],[27,36,"Receb-i Şerîf'in nâfile oruçları"]]],"gunduz":["Regâib Kandiliniz mübarek olsun!",[[27,29,"Receb-i Şerîf ayının ilk cumâ günü namazı"],[27,25,"Receb-i Şerîf'in başı, ortası ve sonunda kılınacak namazlar"],[27,36,"Receb-i Şerîf'in nâfile oruçları"]]]},{"ay":7,"gun":10,"tur":"tebrik","gece":null,"gunduz":["Allâh-u Teâlâ'nın kulları hakkında yazdığı kazâ ve kaderden dilediğini silip dilediğini sâbit bıraktığı bu mübârek gününüzü tebrîk eder, hakkımızda hayırlı takdirlerin yazılmasını niyâz ederim.",[[27,16,"Haram ayların her onuncu gününde çok önemli bir iş var"],[27,17,"Receb-i Şerîf'in onuncu günü hayırlı kazâ ve kader için okunacak duâ"],[27,18,"Kenz-ül Arş duâsı"],[27,25,"Receb-i Şerîf'in başı, ortası ve sonunda kılınacak namazlar"],[27,36,"Receb-i Şerîf'in nâfile oruçları"]]]},{"ay":7,"gun":15,"tur":"tebrik","gece":["İftitâh gecenizi tebrîk ederiz!",[[27,19,"Receb-i Şerîf'in yarı gecesinde ve gününde bâzı fazîletli ameller"],[27,30,"Receb-i Şerîf'in on beşinci gecesi (olan İstiftah gecesi)nin fazîletleri ve kılınacak namazları"],[27,25,"Receb-i Şerîf'in başı, ortası ve sonunda kılınacak namazlar"],[27,36,"Receb-i Şerîf'in nâfile oruçları"]]],"gunduz":["İftitâh gününüzü tebrîk ederiz!",[[27,19,"Receb-i Şerîf'in yarı gecesinde ve gününde bâzı fazîletli ameller"],[27,31,"Receb-i Şerîf'in on beşinci gününün fazîletleri ve kılınacak namazları"],[27,34,"Receb-i Şerîf'te kılınacak bir hâcet namazı"],[27,38,"Eyyâm-ı Bîyz (on üç, on dört ve on beş) oruçları"],[27,25,"Receb-i Şerîf'in başı, ortası ve sonunda kılınacak namazlar"],[27,36,"Receb-i Şerîf'in nâfile oruçları"]]]},{"ay":7,"gun":27,"tur":"tebrik","gece":["Mi'râc geceniz mübârek olsun!",[[27,32,"Mi'râc gecesinde kılınacak fazîletli namazlar"],[27,43,"Receb-i Şerif'in sonlarında oruç tutmak son üç günün vazîfeleri"],[27,25,"Receb-i Şerîf'in başı, ortası ve sonunda kılınacak namazlar"],[27,36,"Receb-i Şerîf'in nâfile oruçları"]]],"gunduz":["Mi'râc gününüz mübârek olsun!",[[27,33,"Mi'râc gününde kılınacak namaz"],[27,43,"Receb-i Şerif'in sonlarında oruç tutmak son üç günün vazîfeleri"],[27,25,"Receb-i Şerîf'in başı, ortası ve sonunda kılınacak namazlar"],[27,36,"Receb-i Şerîf'in nâfile oruçları"]]]},{"ay":8,"gun":1,"tur":"tebrik","gece":["Ramazân-ı Şerîf'in müjdecisi, Rasûlüllâh Efendimizin (ﷺ) ayı olan Şa'bân-ı Şerîf ayınızı tebrîk ederiz!",[[28,0,"Hilâl duâları"],[28,1,"Yeni ay görüldüğünde okunacak Lafza-i Celâl zikri."],[28,2,"Ayın başında okunacak Erba'în-i İdrîsiyyeden otuz dördüncü ism-i şerîf."],[28,3,"Efendimiz (ﷺ)in mübârek omzundaki Mühr-ü şerîfin özelliği."],[28,4,"Bol rızıklara nâil olmak için Hicrî ayın başında Fâtiha sûresi okumak."],[28,5,"Gözün şifâsı için hicrî ayın başında okunacaklar."],[28,6,"Ayın ilk gecesi «اَلسَّلَامُ» «es-Selâmü» ismini yazmak."],[28,10,"Hâcetlerin husûlü için Şa'bân-ı Şerîf'in ilk on beş gecesi okunacak âyet-i kerîmeler"],[28,24,"Şa'bân-ı Şerîf'in ilk gece namazları"]]],"gunduz":["Ramazân-ı Şerîf'in müjdecisi, Rasûlüllâh Efendimizin (ﷺ) ayı olan Şa'bân-ı Şerîf ayınızı tebrîk ederiz!",[[28,0,"Hilâl duâları"],[28,1,"Yeni ay görüldüğünde okunacak Lafza-i Celâl zikri."],[28,2,"Ayın başında okunacak Erba'în-i İdrîsiyyeden otuz dördüncü ism-i şerîf."],[28,3,"Efendimiz (ﷺ)in mübârek omzundaki Mühr-ü şerîfin özelliği."],[28,4,"Bol rızıklara nâil olmak için Hicrî ayın başında Fâtiha sûresi okumak."],[28,5,"Gözün şifâsı için hicrî ayın başında okunacaklar."],[28,6,"Ayın ilk gecesi «اَلسَّلَامُ» «es-Selâmü» ismini yazmak."],[28,10,"Hâcetlerin husûlü için Şa'bân-ı Şerîf'in ilk on beş gecesi okunacak âyet-i kerîmeler"],[28,25,"Şa'bân-ı Şerîf'in ilk gün namazı"]]]},{"ay":8,"gun":15,"tur":"tebrik","gece":["Allâh-u Teâlâ'nın hükümleri takdîr ettiği mübârek Berâat gecenizi tebrîk ederiz!",[[28,29,"Bir sene boyunca hayırlı kaderler yazılması için yapılacaklar"],[28,30,"Berâat gecesinin fazîletleri ve kılınacak namazları"],[28,32,"Berâat gecesi okunacak Duhân Sûresi"],[28,33,"Berâat gecesi'nde hayırlı kazâ ve kader için okunacak duâ"],[28,34,"Berâat gecesinde bazı meşâyıhın duâları"],[28,35,"Berâat gecesinin fazîletleri ve yapılacak bazı amelleri"],[28,36,"Berâat gecesinde salât-ü selâm"],[28,31,"İrzâü'l-Husûm namazı"],[28,38,"Şa'bân-ı Şerîf'in nâfile oruçları"]]],"gunduz":["Allâh-u Teâlâ'nın hükümleri takdîr ettiği mübârek Berâat gecenizi tebrîk ederiz!",[[28,33,"Berâat gecesi'nde hayırlı kazâ ve kader için okunacak duâ"],[28,34,"Berâat gecesinde bazı meşâyıhın duâları"],[28,37,"Berâat gününün fazîletleri ve yapılacak bazı amelleri"],[28,38,"Şa'bân-ı Şerîf'in nâfile oruçları"]]]},{"ay":8,"gun":27,"tur":"tebrik","gece":["Receb-i Şerîf ve Ramazân-ı Şerîf aylarının yirmi yedinci geceleri gibi ihyâsı müstehab olan mübârek Şa'bân-ı Şerîf'in yirmi yedinci gecesini tebrîk ederiz!",[[28,27,"Şa'bân-ı Şerîf'in yirmi yedinci gece namazı"],[28,28,"Şa'bân-ı Şerîf'in yirmi yedinci, yirmi sekizinci ve yirmi dokuzuncu gece namazları"],[28,38,"Şa'bân-ı Şerîf'in nâfile oruçları"]]],"gunduz":null},{"ay":9,"gun":1,"tur":"tebrik","gece":["Evveli rahmet, ortası mağfîret, sonu cehennemden kurtuluş olan mübârek Ramazân-ı Şerîf ayının hulûlünü tebrîk ederiz!",[[29,0,"Hilâl duâları"],[29,1,"Yeni ay görüldüğünde okunacak Lafza-i Celâl zikri."],[29,2,"Ayın başında okunacak Erba'în-i İdrîsiyyeden otuz dördüncü ism-i şerîf."],[29,3,"Efendimiz (ﷺ)in mübârek omzundaki Mühr-ü şerîfin özelliği."],[29,4,"Bol rızıklara nâil olmak için Hicrî ayın başında Fâtiha sûresi okumak."],[29,5,"Gözün şifâsı için hicrî ayın başında okunacaklar."],[29,6,"Ayın ilk gecesi «اَلسَّلَامُ» «es-Selâmü» ismini yazmak."],[29,7,"Ramazân-ı Şerîf'te duâ"],[29,11,"Ramazân-ı Şerîf'te zikir"],[29,12,"Ramazân-ı Şerîf'te istiğfâr"],[29,13,"Ramazân-ı Şerîf'te çok yapılması emredilen dört zikir"],[29,27,"Ramazân-ı Şerîf'in ilk gece ve gün namazları"]]],"gunduz":["Evveli rahmet, ortası mağfîret, sonu cehennemden kurtuluş olan mübârek Ramazân-ı Şerîf ayının hulûlünü tebrîk ederiz!",[]]},{"ay":9,"gun":1,"tur":"kadir","gece":["Kadir geceniz mübârek olsun!",[[29,35,"Kadir gecesi hangi gecedir?"],[29,36,"Kadir Gecesi duâları"],[29,37,"Kadir gecesi namazları"]]],"gunduz":null},{"ay":9,"gun":9,"tur":"kadir","gece":["Kadir geceniz mübârek olsun!",[[29,35,"Kadir gecesi hangi gecedir?"],[29,36,"Kadir Gecesi duâları"],[29,37,"Kadir gecesi namazları"]]],"gunduz":null},{"ay":9,"gun":10,"tur":"tebrik","gece":["Ramazân-ı Şerîf'in onuncu gecesi mübârek olsun!",[[29,28,"Ramazân-ı Şerîf'in onuncu gece ve gün namazları"]]],"gunduz":["Ramazân-ı Şerîf'in onuncu günü mübârek olsun!",[]]},{"ay":9,"gun":14,"tur":"kadir","gece":["Kadir geceniz mübârek olsun!",[[29,35,"Kadir gecesi hangi gecedir?"],[29,36,"Kadir Gecesi duâları"],[29,37,"Kadir gecesi namazları"]]],"gunduz":null},{"ay":9,"gun":15,"tur":"tebrik","gece":["Ramazân-ı Şerîf'in onbeşinci gecesi mübârek olsun!",[[29,29,"Ramazân-ı Şerîf'in on beşinci gece ve gün namazları"]]],"gunduz":["Ramazân-ı Şerîf'in onbeşinci günü mübârek olsun!",[]]},{"ay":9,"gun":16,"tur":"kadir","gece":["Bedir geceniz mübârek olsun!",[[29,35,"Kadir gecesi hangi gecedir?"],[29,36,"Kadir Gecesi duâları"],[29,37,"Kadir gecesi namazları"],[29,15,"Bedir ehli'nin ism-i şerîfleri"]]],"gunduz":["Bedir gününüz mübârek olsun!",[[29,35,"Kadir gecesi hangi gecedir?"],[29,36,"Kadir Gecesi duâları"],[29,37,"Kadir gecesi namazları"],[29,15,"Bedir ehli'nin ism-i şerîfleri"]]]},{"ay":9,"gun":17,"tur":"kadir","gece":["Kadir geceniz mübârek olsun!",[[29,35,"Kadir gecesi hangi gecedir?"],[29,36,"Kadir Gecesi duâları"],[29,37,"Kadir gecesi namazları"]]],"gunduz":null},{"ay":9,"gun":19,"tur":"kadir","gece":["Kadir geceniz mübârek olsun!",[[29,35,"Kadir gecesi hangi gecedir?"],[29,36,"Kadir Gecesi duâları"],[29,37,"Kadir gecesi namazları"]]],"gunduz":null},{"ay":9,"gun":20,"tur":"tebrik","gece":["Ramazân-ı Şerîf'in yirminci gecesi mübârek olsun!",[[29,30,"Ramazân-ı Şerîf'in yirminci gece ve gün namazları"]]],"gunduz":["Ramazân-ı Şerîf'in yirminci günü mübârek olsun!",[]]},{"ay":9,"gun":20,"tur":"kadir","gece":["Kadir geceniz mübârek olsun!",[[29,35,"Kadir gecesi hangi gecedir?"],[29,36,"Kadir Gecesi duâları"],[29,37,"Kadir gecesi namazları"]]],"gunduz":null},{"ay":9,"gun":21,"tur":"kadir","gece":["Kadir geceniz mübârek olsun!",[[29,35,"Kadir gecesi hangi gecedir?"],[29,36,"Kadir Gecesi duâları"],[29,37,"Kadir gecesi namazları"]]],"gunduz":null},{"ay":9,"gun":23,"tur":"kadir","gece":["Kadir geceniz mübârek olsun!",[[29,35,"Kadir gecesi hangi gecedir?"],[29,36,"Kadir Gecesi duâları"],[29,37,"Kadir gecesi namazları"]]],"gunduz":null},{"ay":9,"gun":24,"tur":"kadir","gece":["Kadir geceniz mübârek olsun!",[[29,35,"Kadir gecesi hangi gecedir?"],[29,36,"Kadir Gecesi duâları"],[29,37,"Kadir gecesi namazları"]]],"gunduz":null},{"ay":9,"gun":25,"tur":"kadir","gece":["Kadir geceniz mübârek olsun!",[[29,35,"Kadir gecesi hangi gecedir?"],[29,36,"Kadir Gecesi duâları"],[29,37,"Kadir gecesi namazları"]]],"gunduz":null},{"ay":9,"gun":27,"tur":"kadir","gece":["Kadir geceniz mübârek olsun!",[[29,35,"Kadir gecesi hangi gecedir?"],[29,36,"Kadir Gecesi duâları"],[29,37,"Kadir gecesi namazları"],[29,16,"Ramazân-ı Şerîf'in yedinci ve yirmi yedinci gecesinde yazılacak Erba'în-i İdrîsiyye'den sekizinci ism-i şerîf"],[29,32,"Yirmi yedinci gece namazı"],[29,26,"Ramazân-ı Şerîf'in vedası"]]],"gunduz":["Kadir gününüz mübârek olsun!",[[29,35,"Kadir gecesi hangi gecedir?"],[29,36,"Kadir Gecesi duâları"],[29,37,"Kadir gecesi namazları"],[29,16,"Ramazân-ı Şerîf'in yedinci ve yirmi yedinci gecesinde yazılacak Erba'în-i İdrîsiyye'den sekizinci ism-i şerîf"],[29,26,"Ramazân-ı Şerîf'in vedası"]]]},{"ay":9,"gun":29,"tur":"kadir","gece":["Kadir geceniz mübârek olsun!",[[29,35,"Kadir gecesi hangi gecedir?"],[29,36,"Kadir Gecesi duâları"],[29,37,"Kadir gecesi namazları"],[29,34,"Ramazân-ı Şerîf'in otuzuncu (veyâ son) gece namazları"],[29,26,"Ramazân-ı Şerîf'in vedası"]]],"gunduz":null},{"ay":9,"gun":30,"tur":"kadir","gece":["Kadir geceniz mübârek olsun!",[[29,35,"Kadir gecesi hangi gecedir?"],[29,36,"Kadir Gecesi duâları"],[29,37,"Kadir gecesi namazları"],[29,34,"Ramazân-ı Şerîf'in otuzuncu (veyâ son) gece namazları"],[29,26,"Ramazân-ı Şerîf'in vedası"]]],"gunduz":null},{"ay":10,"gun":1,"tur":"bayram","gece":["Ramazân Bayramınız mübârek olsun!",[[30,9,"Ramazân Bayramı gecesi okunacak tekbirler"],[30,10,"Ramazân Bayramı gecesi'nin fazîletli namazları"],[30,11,"Bayram gecesi okunacak bir duâ"],[30,0,"Hilâl duâları"],[30,1,"Yeni ay görüldüğünde okunacak Lafza-i Celâl zikri."],[30,2,"Ayın başında okunacak Erba'în-i İdrîsiyyeden otuz dördüncü ism-i şerîf."],[30,3,"Efendimiz (ﷺ)in mübârek omzundaki Mühr-ü şerîfin özelliği."],[30,4,"Bol rızıklara nâil olmak için Hicrî ayın başında Fâtiha sûresi okumak."],[30,5,"Gözün şifâsı için hicrî ayın başında okunacaklar."],[30,6,"Ayın ilk gecesi «اَلسَّلَامُ» «es-Selâmü» ismini yazmak."]]],"gunduz":["Ramazân Bayramınız mübârek olsun!",[[30,12,"Bayram sabahında yapılacak vazîfeler"],[30,13,"Bayram günü sabah namazından sonra istiğfâr etmek"],[30,14,"Bayram namazından önce okunacak zikirler"],[30,15,"İki Bayramda Rasûlüllâh (ﷺ)in okuduğu mühim bir duâ"],[30,16,"Ramazân Bayramı gününün fazîletli namazları"],[30,18,"Ömer ibnü Abdilazîz (Radıyallâhu Anh) Hazretleri'nin duâsı"],[30,19,"Müslümanların ölmüşlerinin kabirlerine bin nur girdirecek zikir"],[30,20,"İki Bayram günlerinde okunacak enbiyâ duâları"],[30,17,"İrzâü'l-Husûm namazı"],[30,0,"Hilâl duâları"],[30,1,"Yeni ay görüldüğünde okunacak Lafza-i Celâl zikri."],[30,2,"Ayın başında okunacak Erba'în-i İdrîsiyyeden otuz dördüncü ism-i şerîf."],[30,3,"Efendimiz (ﷺ)in mübârek omzundaki Mühr-ü şerîfin özelliği."],[30,4,"Bol rızıklara nâil olmak için Hicrî ayın başında Fâtiha sûresi okumak."],[30,5,"Gözün şifâsı için hicrî ayın başında okunacaklar."],[30,6,"Ayın ilk gecesi «اَلسَّلَامُ» «es-Selâmü» ismini yazmak."],[30,22,"Şevvâl ayının nâfile oruçları"],[30,8,"Şevvâl ayının herhangi bir gününde kılınacak utekā namazı"]]]},{"ay":11,"gun":1,"tur":"tebrik","gece":["Zülka'de ayınız mübârek olsun!",[[31,0,"Hilâl duâları"],[31,1,"Yeni ay görüldüğünde okunacak Lafza-i Celâl zikri."],[31,2,"Ayın başında okunacak Erba'în-i İdrîsiyyeden otuz dördüncü ism-i şerîf."],[31,3,"Efendimiz (ﷺ)in mübârek omzundaki Mühr-ü şerîfin özelliği."],[31,4,"Bol rızıklara nâil olmak için Hicrî ayın başında Fâtiha sûresi okumak."],[31,5,"Gözün şifâsı için hicrî ayın başında okunacaklar."],[31,6,"Ayın ilk gecesi «اَلسَّلَامُ» «es-Selâmü» ismini yazmak."],[31,8,"Zülka'de ayının namazları"]]],"gunduz":["Zülka'de ayınız mübârek olsun!",[]]},{"ay":11,"gun":10,"tur":"tebrik","gece":null,"gunduz":["Haram ayların her onuncu gününde çok önemli iş vardır.",[[27,16,"Haram ayların her onuncu gününde çok önemli bir iş var"]]]},{"ay":11,"gun":25,"tur":"tebrik","gece":["Kâbe-i Muazzama'nın Hazret-i Âdem Aleyhisselâm'a indirildiği Zülka'de ayının yirmi beşinci gününü tebrîk ederiz!",[[31,9,"Zilka'de ayının yirmi beşinci gece namazı"]]],"gunduz":["Kâbe-i Muazzama'nın Hazret-i Âdem Aleyhisselâm'a indirildiği Zülka'de ayının yirmi beşinci gününü tebrîk ederiz!",[[31,10,"Zilka'de ayının yirmi beşinci gün orucu"]]]},{"ay":12,"gun":1,"tur":"tebrik","gece":["Zülhicce-i Şerîf'in hulûlünü ve mübârek on günlerin başlamasını tebrîk ederiz!",[[32,0,"Hilâl duâları"],[32,1,"Yeni ay görüldüğünde okunacak Lafza-i Celâl zikri."],[32,2,"Ayın başında okunacak Erba'în-i İdrîsiyyeden otuz dördüncü ism-i şerîf."],[32,3,"Efendimiz (ﷺ)in mübârek omzundaki Mühr-ü şerîfin özelliği."],[32,4,"Bol rızıklara nâil olmak için Hicrî ayın başında Fâtiha sûresi okumak."],[32,5,"Gözün şifâsı için hicrî ayın başında okunacaklar."],[32,6,"Ayın ilk gecesi «اَلسَّلَامُ» «es-Selâmü» ismini yazmak."],[32,7,"Kurban kesecek olanların ilk on günde traş olmaması müstehaptır"],[32,8,"On gecelerde Fecr sûresi okumak"],[32,15,"On gecenin her birinde kılınabilecek mühim bir namaz"]]],"gunduz":["Zülhicce-i Şerîf'in hulûlünü ve mübârek on günlerin başlamasını tebrîk ederiz!",[[32,0,"Hilâl duâları"],[32,1,"Yeni ay görüldüğünde okunacak Lafza-i Celâl zikri."],[32,2,"Ayın başında okunacak Erba'în-i İdrîsiyyeden otuz dördüncü ism-i şerîf."],[32,3,"Efendimiz (ﷺ)in mübârek omzundaki Mühr-ü şerîfin özelliği."],[32,4,"Bol rızıklara nâil olmak için Hicrî ayın başında Fâtiha sûresi okumak."],[32,5,"Gözün şifâsı için hicrî ayın başında okunacaklar."],[32,6,"Ayın ilk gecesi «اَلسَّلَامُ» «es-Selâmü» ismini yazmak."],[32,7,"Kurban kesecek olanların ilk on günde traş olmaması müstehaptır"],[32,15,"On gecenin her birinde kılınabilecek mühim bir namaz"]]]},{"ay":12,"gun":2,"tur":"tebrik","gece":["Fazîletli on gecelerden biri mübârek olsun!",[[32,9,"Zülhıccenin ilk on gününün her birinde yüzer kere okunacak zikirler"],[32,10,"Geçmiş ve gelecek günahların bağışlanması için Zülhıcce'nin ilk on gününde okunacak tevhîd zikirleri"],[32,11,"Borçların kolayca ödenebilmesi için Zülhıcce'nin ilk on gününde okunacak zikirler"],[32,15,"On gecenin her birinde kılınabilecek mühim bir namaz"]]],"gunduz":["Fazîletli on günlerden biri mübârek olsun!",[[32,9,"Zülhıccenin ilk on gününün her birinde yüzer kere okunacak zikirler"],[32,10,"Geçmiş ve gelecek günahların bağışlanması için Zülhıcce'nin ilk on gününde okunacak tevhîd zikirleri"],[32,11,"Borçların kolayca ödenebilmesi için Zülhıcce'nin ilk on gününde okunacak zikirler"]]]},{"ay":12,"gun":3,"tur":"tebrik","gece":["Fazîletli on gecelerden biri mübârek olsun!",[[32,9,"Zülhıccenin ilk on gününün her birinde yüzer kere okunacak zikirler"],[32,10,"Geçmiş ve gelecek günahların bağışlanması için Zülhıcce'nin ilk on gününde okunacak tevhîd zikirleri"],[32,11,"Borçların kolayca ödenebilmesi için Zülhıcce'nin ilk on gününde okunacak zikirler"],[32,15,"On gecenin her birinde kılınabilecek mühim bir namaz"]]],"gunduz":["Fazîletli on günlerden biri mübârek olsun!",[[32,9,"Zülhıccenin ilk on gününün her birinde yüzer kere okunacak zikirler"],[32,10,"Geçmiş ve gelecek günahların bağışlanması için Zülhıcce'nin ilk on gününde okunacak tevhîd zikirleri"],[32,11,"Borçların kolayca ödenebilmesi için Zülhıcce'nin ilk on gününde okunacak zikirler"]]]},{"ay":12,"gun":4,"tur":"tebrik","gece":["Fazîletli on gecelerden biri mübârek olsun!",[[32,9,"Zülhıccenin ilk on gününün her birinde yüzer kere okunacak zikirler"],[32,10,"Geçmiş ve gelecek günahların bağışlanması için Zülhıcce'nin ilk on gününde okunacak tevhîd zikirleri"],[32,11,"Borçların kolayca ödenebilmesi için Zülhıcce'nin ilk on gününde okunacak zikirler"],[32,15,"On gecenin her birinde kılınabilecek mühim bir namaz"]]],"gunduz":["Fazîletli on günlerden biri mübârek olsun!",[[32,9,"Zülhıccenin ilk on gününün her birinde yüzer kere okunacak zikirler"],[32,10,"Geçmiş ve gelecek günahların bağışlanması için Zülhıcce'nin ilk on gününde okunacak tevhîd zikirleri"],[32,11,"Borçların kolayca ödenebilmesi için Zülhıcce'nin ilk on gününde okunacak zikirler"]]]},{"ay":12,"gun":5,"tur":"tebrik","gece":["Fazîletli on gecelerden biri mübârek olsun!",[[32,9,"Zülhıccenin ilk on gününün her birinde yüzer kere okunacak zikirler"],[32,10,"Geçmiş ve gelecek günahların bağışlanması için Zülhıcce'nin ilk on gününde okunacak tevhîd zikirleri"],[32,11,"Borçların kolayca ödenebilmesi için Zülhıcce'nin ilk on gününde okunacak zikirler"],[32,15,"On gecenin her birinde kılınabilecek mühim bir namaz"]]],"gunduz":["Fazîletli on günlerden biri mübârek olsun!",[[32,9,"Zülhıccenin ilk on gününün her birinde yüzer kere okunacak zikirler"],[32,10,"Geçmiş ve gelecek günahların bağışlanması için Zülhıcce'nin ilk on gününde okunacak tevhîd zikirleri"],[32,11,"Borçların kolayca ödenebilmesi için Zülhıcce'nin ilk on gününde okunacak zikirler"]]]},{"ay":12,"gun":6,"tur":"tebrik","gece":["Fazîletli on gecelerden biri mübârek olsun!",[[32,9,"Zülhıccenin ilk on gününün her birinde yüzer kere okunacak zikirler"],[32,10,"Geçmiş ve gelecek günahların bağışlanması için Zülhıcce'nin ilk on gününde okunacak tevhîd zikirleri"],[32,11,"Borçların kolayca ödenebilmesi için Zülhıcce'nin ilk on gününde okunacak zikirler"],[32,15,"On gecenin her birinde kılınabilecek mühim bir namaz"]]],"gunduz":["Fazîletli on günlerden biri mübârek olsun!",[[32,9,"Zülhıccenin ilk on gününün her birinde yüzer kere okunacak zikirler"],[32,10,"Geçmiş ve gelecek günahların bağışlanması için Zülhıcce'nin ilk on gününde okunacak tevhîd zikirleri"],[32,11,"Borçların kolayca ödenebilmesi için Zülhıcce'nin ilk on gününde okunacak zikirler"]]]},{"ay":12,"gun":7,"tur":"tebrik","gece":["Fazîletli on gecelerden biri mübârek olsun!",[[32,9,"Zülhıccenin ilk on gününün her birinde yüzer kere okunacak zikirler"],[32,10,"Geçmiş ve gelecek günahların bağışlanması için Zülhıcce'nin ilk on gününde okunacak tevhîd zikirleri"],[32,11,"Borçların kolayca ödenebilmesi için Zülhıcce'nin ilk on gününde okunacak zikirler"],[32,15,"On gecenin her birinde kılınabilecek mühim bir namaz"]]],"gunduz":["Fazîletli on günlerden biri mübârek olsun!",[[32,9,"Zülhıccenin ilk on gününün her birinde yüzer kere okunacak zikirler"],[32,10,"Geçmiş ve gelecek günahların bağışlanması için Zülhıcce'nin ilk on gününde okunacak tevhîd zikirleri"],[32,11,"Borçların kolayca ödenebilmesi için Zülhıcce'nin ilk on gününde okunacak zikirler"]]]},{"ay":12,"gun":8,"tur":"tebrik","gece":["Terviye geceniz mübârek olsun!",[[32,13,"Terviye, Arefe ve Nahr (Kurban Bayramı) geceleri okunacak istiğfarlar"],[32,15,"On gecenin her birinde kılınabilecek mühim bir namaz"],[32,19,"Teşrik Tekbirleri hakkında"]]],"gunduz":["Terviye gününüz mübârek olsun!",[[32,13,"Terviye, Arefe ve Nahr (Kurban Bayramı) geceleri okunacak istiğfarlar"],[32,16,"Terviye günü olarak adlandırılan sekizinci gün namazı"],[32,19,"Teşrik Tekbirleri hakkında"]]]},{"ay":12,"gun":9,"tur":"tebrik","gece":["Arefe geceniz mübârek olsun!",[[32,13,"Terviye, Arefe ve Nahr (Kurban Bayramı) geceleri okunacak istiğfarlar"],[32,17,"Arefe gecesinin duâları"],[32,18,"Arefe gecesi namazları"],[32,15,"On gecenin her birinde kılınabilecek mühim bir namaz"],[32,19,"Teşrik Tekbirleri hakkında"]]],"gunduz":["Arefe gününüz mübârek olsun!",[[32,13,"Terviye, Arefe ve Nahr (Kurban Bayramı) geceleri okunacak istiğfarlar"],[32,20,"Arefe gününün fazîletli zikir ve duâları"],[32,21,"Arefe gününün namazları"],[32,23,"Arefe günü okuyanın duâlarını kabûl ettirecek zikirler"],[32,24,"Arefe günü Rasûlüllâh (ﷺ)in ve sahâbe-i kirâmın okuduğu bâzı duâlar"],[32,22,"İrzâü'l-Husûm namazı"],[32,19,"Teşrik Tekbirleri hakkında"]]]},{"ay":12,"gun":10,"tur":"bayram","gece":["Kurban Bayramınız mübârek olsun!",[[32,25,"Kurban Bayramı gecesi'nin fazîletli namazları"],[32,13,"Terviye, Arefe ve Nahr (Kurban Bayramı) geceleri okunacak istiğfarlar"],[32,15,"On gecenin her birinde kılınabilecek mühim bir namaz"],[32,19,"Teşrik Tekbirleri hakkında"]]],"gunduz":["Kurban Bayramınız mübârek olsun!",[[32,26,"Bayram sabahında yapılacak vazifeler"],[32,27,"Kurban kesilinceye kadar bir şey yiyip içmemenin fazîleti"],[32,28,"Bayram günü sabah namazından sonra istiğfâr etmek"],[32,29,"Bayram namazından önce okunacak zikirler"],[32,30,"İki Bayramda Rasûlüllâh (ﷺ)in okuduğu mühim bir duâ"],[32,31,"Kurban Bayramı gününün fazîletli namazları"],[32,33,"Müslümanların ölmüşlerinin kabirlerine bin nur girdirecek zikir"],[32,34,"İki Bayram günlerinde okunacak enbiyâ duâları"],[32,32,"İrzâü'l-Husûm namazı"],[32,19,"Teşrik Tekbirleri hakkında"]]]},{"ay":12,"gun":11,"tur":"bayram","gece":["Kurban Bayramınız mübârek olsun!",[[32,19,"Teşrik Tekbirleri hakkında"]]],"gunduz":["Kurban Bayramınız mübârek olsun!",[[32,19,"Teşrik Tekbirleri hakkında"]]]},{"ay":12,"gun":12,"tur":"bayram","gece":["Kurban Bayramınız mübârek olsun!",[[32,19,"Teşrik Tekbirleri hakkında"]]],"gunduz":["Kurban Bayramınız mübârek olsun!",[[32,19,"Teşrik Tekbirleri hakkında"]]]},{"ay":12,"gun":13,"tur":"bayram","gece":["Kurban Bayramınız mübârek olsun!",[[32,19,"Teşrik Tekbirleri hakkında"]]],"gunduz":["Kurban Bayramınız mübârek olsun!",[[32,19,"Teşrik Tekbirleri hakkında"]]]},{"ay":12,"gun":"son","tur":"tebrik","gece":["Bu gece ve bugün mübarek Zülhicce'nin Son Günüdür.",[[21,8,"Hicrî sene sonu ve başı duâları"],[21,9,"Sene sonunda okunacak saâdet duâsı"],[21,15,"Sene sonu namazı"],[21,16,"Sene başı namazı"]]],"gunduz":["Bu gece ve bugün mübarek Zülhicce'nin Son Günüdür.",[]]}];
 function ozelGunListesiOlustur(y){
-  const list = [
-    {ay:1,gun:1,tur:'tebrik', geceMesaj:"Hicrî Yılbaşımız mübârek olsun!", gunduzMesaj:"Hicrî Yılbaşımız mübârek olsun!"},
-    {ay:1,gun:3,tur:'tebrik', geceMesaj:"Duâların makbûl, orucunun müstehab olduğu Muharrem ayının üçüncü günü mübârek olsun!", gunduzMesaj:"Duâların makbûl, orucunun müstehab olduğu Muharrem ayının üçüncü günü mübârek olsun!"},
-    {ay:1,gun:10,tur:'tebrik', geceMesaj:"Âşûrâ geceniz mübârek olsun!", gunduzMesaj:"Âşûrâ gününüz mübârek olsun!"},
-    {ay:2,gun:1,tur:'uyari', geceMesaj:"Safer ayının ilk gecesi", gunduzMesaj:"Safer ayının ilk günü"},
-    {ay:3,gun:1,tur:'tebrik', geceMesaj:"Rasûlüllâh Efendimizin (ﷺ) dünyayı teşrif ettiği mübârek Rabîulevvel ayınızı tebrîk ederiz!", gunduzMesaj:"Rasûlüllâh Efendimizin (ﷺ) dünyayı teşrif ettiği mübârek Rabîulevvel ayınızı tebrîk ederiz!"},
-    {ay:3,gun:12,tur:'tebrik', geceMesaj:"Rasûlüllâh Efendimiz (ﷺ)in Mevlid-i şerîfi'ni tebrîk eder ve Ümmet-i Muhammed (ﷺ) hakkında felâha vesîle olmasını Yüce Rabbimizden niyaz ederiz!", gunduzMesaj:"Rasûlüllâh Efendimiz (ﷺ)in Mevlid-i şerîfi'ni tebrîk eder ve Ümmet-i Muhammed (ﷺ) hakkında felâha vesîle olmasını Yüce Rabbimizden niyaz ederiz!"},
-    {ay:5,gun:3,tur:'tebrik', geceMesaj:"Ekserî meşâyıhın kabûlüne göre Kadir Gecesi sayılan bu mübârek gecenizi tebrîk ederiz!", gunduzMesaj:null},
-    {ay:5,gun:21,tur:'tebrik', geceMesaj:"Ekserî Evliyâullâha mânevî mi'râcın nasîb olduğu bu mübârek gecenizi tebrîk ederiz!", gunduzMesaj:null},
-    {ay:7,gun:1,tur:'tebrik', geceMesaj:"Mübârek Üç Aylar'ın başlangıcı olan Receb-i Şerîf'in ilk gecesini tebrîk ederiz!", gunduzMesaj:"Mübârek Üç Aylar'ın başlangıcı olan Receb-i Şerîf'in ilk gününü tebrîk ederiz!"},
-    {ay:7,gun:10,tur:'tebrik', geceMesaj:null, gunduzMesaj:"Allâh-u Teâlâ'nın kulları hakkında yazdığı kazâ ve kaderden dilediğini silip dilediğini sâbit bıraktığı bu mübârek gününüzü tebrîk eder, hakkımızda hayırlı takdirlerin yazılmasını niyâz ederim."},
-    {ay:7,gun:15,tur:'tebrik', geceMesaj:"İftitâh gecenizi tebrîk ederiz!", gunduzMesaj:"İftitâh gününüzü tebrîk ederiz!"},
-    {ay:7,gun:27,tur:'tebrik', geceMesaj:"Mi'râc geceniz mübârek olsun!", gunduzMesaj:"Mi'râc gününüz mübârek olsun!"},
-    {ay:8,gun:1,tur:'tebrik', geceMesaj:"Ramazân-ı Şerîf'in müjdecisi, Rasûlüllâh Efendimizin (ﷺ) ayı olan Şa'bân-ı Şerîf ayınızı tebrîk ederiz!", gunduzMesaj:"Ramazân-ı Şerîf'in müjdecisi, Rasûlüllâh Efendimizin (ﷺ) ayı olan Şa'bân-ı Şerîf ayınızı tebrîk ederiz!"},
-    {ay:8,gun:15,tur:'tebrik', geceMesaj:"Allâh-u Teâlâ'nın hükümleri takdîr ettiği mübârek Berâat gecenizi tebrîk ederiz!", gunduzMesaj:"Allâh-u Teâlâ'nın hükümleri takdîr ettiği mübârek Berâat gecenizi tebrîk ederiz!"},
-    {ay:8,gun:27,tur:'tebrik', geceMesaj:"Receb-i Şerîf ve Ramazân-ı Şerîf aylarının yirmi yedinci geceleri gibi ihyâsı müstehab olan mübârek Şa'bân-ı Şerîf'in yirmi yedinci gecesini tebrîk ederiz!", gunduzMesaj:null},
-    {ay:9,gun:1,tur:'tebrik', geceMesaj:"Evveli rahmet, ortası mağfîret, sonu cehennemden kurtuluş olan mübârek Ramazân-ı Şerîf ayının hulûlünü tebrîk ederiz!", gunduzMesaj:"Evveli rahmet, ortası mağfîret, sonu cehennemden kurtuluş olan mübârek Ramazân-ı Şerîf ayının hulûlünü tebrîk ederiz!"},
-    {ay:10,gun:1,tur:'bayram', geceMesaj:"Ramazân Bayramınız mübârek olsun!", gunduzMesaj:"Ramazân Bayramınız mübârek olsun!"},
-    {ay:11,gun:10,tur:'tebrik', geceMesaj:null, gunduzMesaj:"Haram ayların her onuncu gününde çok önemli iş vardır."},
-    {ay:11,gun:25,tur:'tebrik', geceMesaj:"Kâbe-i Muazzama'nın Hazret-i Âdem Aleyhisselâm'a indirildiği Zülka'de ayının yirmi beşinci gününü tebrîk ederiz!", gunduzMesaj:"Kâbe-i Muazzama'nın Hazret-i Âdem Aleyhisselâm'a indirildiği Zülka'de ayının yirmi beşinci gününü tebrîk ederiz!"},
-    {ay:12,gun:1,tur:'tebrik', geceMesaj:"Zülhicce-i Şerîf'in hulûlünü ve mübârek on günlerin başlamasını tebrîk ederiz!", gunduzMesaj:"Zülhicce-i Şerîf'in hulûlünü ve mübârek on günlerin başlamasını tebrîk ederiz!"},
-    {ay:12,gun:8,tur:'tebrik', geceMesaj:"Terviye geceniz mübârek olsun!", gunduzMesaj:"Terviye gününüz mübârek olsun!"},
-    {ay:12,gun:9,tur:'tebrik', geceMesaj:"Arefe geceniz mübârek olsun!", gunduzMesaj:"Arefe gününüz mübârek olsun!"},
-    {ay:12,gun:10,tur:'bayram', geceMesaj:"Kurban Bayramınız mübârek olsun!", gunduzMesaj:"Kurban Bayramınız mübârek olsun!"},
-    {ay:12,gun:11,tur:'bayram', geceMesaj:"Kurban Bayramınız mübârek olsun!", gunduzMesaj:"Kurban Bayramınız mübârek olsun!"},
-    {ay:12,gun:12,tur:'bayram', geceMesaj:"Kurban Bayramınız mübârek olsun!", gunduzMesaj:"Kurban Bayramınız mübârek olsun!"},
-    {ay:12,gun:13,tur:'bayram', geceMesaj:"Kurban Bayramınız mübârek olsun!", gunduzMesaj:"Kurban Bayramınız mübârek olsun!"},
-  ];
-  const zSon = hicriAyUzunlugu(y,12);
-  list.push({ay:12,gun:zSon,tur:'tebrik', geceMesaj:"Bu gece ve bugün mübarek Zülhicce'nin Son Günüdür.", gunduzMesaj:"Bu gece ve bugün mübarek Zülhicce'nin Son Günüdür."});
-  const regaip = hicriAyIlkHaftaGunu(y,7,5);
-  if(regaip) list.push({ay:7,gun:regaip,tur:'tebrik', geceMesaj:"Bu gece mübarek Regâib Kandilidir.", gunduzMesaj:null});
-  const ilkCars = hicriAyIlkHaftaGunu(y,2,3);
-  const sonCars = hicriAySonHaftaGunu(y,2,3);
-  if(ilkCars) list.push({ay:2,gun:ilkCars,tur:'uyari', geceMesaj:"Safer ayının ilk Çarşamba gecesi", gunduzMesaj:"Safer ayının ilk Çarşamba günü"});
-  if(sonCars) list.push({ay:2,gun:sonCars,tur:'uyari', geceMesaj:"Safer ayının son Çarşamba gecesi", gunduzMesaj:"Safer ayının son Çarşamba günü"});
-  const kadirGunler = [29,30,27,24,19,17,16,14,9,1,25,23,21,20];
-  const kadirGunduzOlanlar = [27,16];
-  const ramazanUzunluk = hicriAyUzunlugu(y,9);
-  kadirGunler.forEach(g=>{
-    if(g<=ramazanUzunluk){
-      const isim = g===16 ? "Bedir" : "Kadir";
-      list.push({ay:9, gun:g, tur:'kadir',
-        geceMesaj: `${isim} geceniz mübârek olsun!`,
-        gunduzMesaj: kadirGunduzOlanlar.includes(g) ? `${isim} gününüz mübârek olsun!` : null,
-        kadirNot: KADIR_ALT_NOT});
-    }
-  });
-  return list;
+  const degisken = {
+    'regaib': hicriAyIlkHaftaGunu(y,7,5),
+    'safer-ilk': hicriAyIlkHaftaGunu(y,2,3),
+    'safer-son': hicriAySonHaftaGunu(y,2,3),
+    'son': hicriAyUzunlugu(y,12),
+  };
+  return BANNER_TANIMLARI.map(b=>{
+    const gun = typeof b.gun==='number' ? b.gun : degisken[b.gun];
+    if(!gun || gun > hicriAyUzunlugu(y, b.ay)) return null;
+    return {ay:b.ay, gun, tur:b.tur, gece:b.gece, gunduz:b.gunduz, kadirNot: b.tur==='kadir' ? KADIR_ALT_NOT : null};
+  }).filter(Boolean);
 }
 function bugununOzelGunleri(h){
   return ozelGunListesiOlustur(h.y).filter(o=>o.ay===h.m && o.gun===h.d);
 }
 function ozelGunBannerHtml(o, gunduzMu){
-  const mesaj = gunduzMu ? o.gunduzMesaj : o.geceMesaj;
-  if(!mesaj) return '';
+  const dilim = gunduzMu ? o.gunduz : o.gece;
+  if(!dilim) return '';
+  const [mesaj, dugmeler] = dilim;
   const sinif = o.tur==='uyari' ? 'ozel-banner ozel-banner-uyari' : 'ozel-banner';
   const altNot = o.kadirNot ? `<div class="ozel-banner-aciklama">${o.kadirNot}</div>` : '';
+  const dugmeHtml = dugmeler.length ? `<div class="ozel-banner-dugmeler">${dugmeler.map(([no, sira, ad])=>
+    `<a class="ozel-banner-dugme" href="#/aylik/${no}/${sira}">${ad}</a>`).join('')}</div>` : '';
   return `<div class="${sinif}" data-ay="${o.ay}">
     <div class="ozel-banner-baslik">${mesaj}</div>
     ${altNot}
+    ${dugmeHtml}
   </div>`;
 }
 
@@ -1950,12 +2028,14 @@ function renderAnaSayfa(){
       <div class="ana-kart ana-kart-zikir" id="anaZikirmatik"><span class="ana-zikir-ikon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 20 20" fill="none" aria-hidden="true"><g fill="currentColor"><circle cx="10" cy="2.8" r="1.5"/><circle cx="14.6" cy="4.6" r="1.5"/><circle cx="16.6" cy="9" r="1.5"/><circle cx="15.2" cy="13.6" r="1.5"/><circle cx="4.8" cy="13.6" r="1.5"/><circle cx="3.4" cy="9" r="1.5"/><circle cx="5.4" cy="4.6" r="1.5"/></g><path d="M10 15.2v3.3M8.4 18.6h3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="15.5" r="1.7" fill="currentColor"/></svg></span><span><span class="ana-kart-baslik">Zikirmatik</span><span class="ana-kart-isim">Tesbîhât ve zikirlerinizi sayın</span></span></div>
       <div id="sohbetYeri"></div>
       <div id="sonYaziYeri"></div>
+      <div id="sonResimYeri"></div>
       ${favoriKartHtml()}
       ${Uygulama.kartHtml()}
     </div>
     ${footerHtml()}`;
   Uygulama.bagla(document.getElementById('content'));
   Topluluk.sonYaziKartiDoldur(document.getElementById('sonYaziYeri'));
+  if(Topluluk.sonResimKartiDoldur) Topluluk.sonResimKartiDoldur(document.getElementById('sonResimYeri'));
   if(Topluluk.sohbetKartiDoldur) Topluluk.sohbetKartiDoldur(document.getElementById('sohbetYeri'));
   document.getElementById('anaZikirmatik').onclick = ()=> Zikirmatik.ac();
   document.querySelectorAll('[data-git]').forEach(n=> n.onclick = ()=>{ location.hash = '#/' + n.dataset.git; });
@@ -1967,7 +2047,8 @@ function renderAnaSayfa(){
     card.onclick = ()=> itemAc(card.dataset.group, Number(card.dataset.no));
   });
   document.querySelectorAll('.ozel-banner[data-ay]').forEach(b=>{
-    b.onclick = ()=>{
+    b.onclick = (e)=>{
+      if(e.target.closest('.ozel-banner-dugme')) return;
       const ay = Number(b.dataset.ay);
       const item = aylikGrp && aylikGrp.items[ay-1];
       if(!item) return;
@@ -2269,6 +2350,8 @@ function renderIletisim(){
           <textarea id="contactMessage" name="contactMessage" rows="5" placeholder="Yazmak istediğiniz..." required></textarea>
         </div>
         <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" style="position:absolute; left:-9999px;" aria-hidden="true">
+        <label class="kvkk-onay"><input type="checkbox" id="contactKvkk" name="contactKvkk" required> <span><a href="#/gizlilik">Kişisel Verilerin Korunması Aydınlatma Metni</a>'ni okudum; mesajıma cevap verilebilmesi için isim, e-posta ve mesajımın işlenmesini kabul ediyorum.</span></label>
+        ${typeof TURNSTILE_SITE_ANAHTARI!=='undefined' && TURNSTILE_SITE_ANAHTARI && TOPLULUK_API ? '<div class="iletisim-robot" id="contactRobot"></div>' : ''}
         <button type="submit" class="form-submit-btn" id="contactSubmit">Gönder</button>
         <span class="form-note" id="contactNote" role="status"></span>
       </form>
@@ -2276,12 +2359,37 @@ function renderIletisim(){
     ${footerHtml()}`;
   const form = document.getElementById('contactForm');
   const not = (msg)=>{ const n = document.getElementById('contactNote'); n.textContent = msg; n.classList.add('show'); };
+  const acilis = Date.now();
+  const robotKutu = document.getElementById('contactRobot');
+  if(robotKutu) Topluluk.robot.yukle(robotKutu);
   form.onsubmit = async (e)=>{
     e.preventDefault();
     const ad = form.contactName.value.trim(), eposta = form.contactEmail.value.trim(), mesaj = form.contactMessage.value.trim();
     if(!mesaj){ not('Lütfen mesajınızı yazın.'); form.contactMessage.focus(); return; }
+    if(!form.contactKvkk.checked){ not('Göndermek için Aydınlatma Metni onay kutusunu işaretleyin.'); form.contactKvkk.focus(); return; }
     if(form._gotcha.value) return; // otomatik (bot) gönderim
-    if(ILETISIM_FORM_ADRESI){
+    if(Date.now() - acilis < 3000){ not('Lütfen birkaç saniye bekleyip tekrar deneyin.'); return; }
+    if(TOPLULUK_API){
+      let robot = '';
+      if(robotKutu){ robot = Topluluk.robot.cevap(robotKutu); if(!robot){ not('Lütfen robot olmadığınızı doğrulayın.'); return; } }
+      const btn = document.getElementById('contactSubmit');
+      btn.disabled = true; btn.textContent = 'Gönderiliyor…';
+      try{
+        await Topluluk.iletisimGonder({ isim:ad, eposta, mesaj, kvkk:true, tuzak:form._gotcha.value, sure:Date.now()-acilis, robot });
+        form.reset(); not('Mesajınız ulaştı, teşekkür ederiz!');
+      }catch(err){
+        const k = err && err.code;
+        not(k==='cok-fazla' ? 'Kısa sürede çok fazla mesaj gönderildi. Lütfen daha sonra tekrar deneyin.'
+          : k==='baglanti-yasak' ? 'Mesajda en fazla iki bağlantı olabilir.'
+          : k==='auth/invalid-email' ? 'E-posta adresi geçersiz görünüyor.'
+          : k==='robot-dogrulama' ? 'Robot doğrulaması tamamlanamadı, tekrar deneyin.'
+          : k==='bos' ? 'Mesajınız çok kısa.'
+          : `Mesaj gönderilemedi. Dilerseniz doğrudan ${ILETISIM_EPOSTA} adresine yazabilirsiniz.`);
+        if(robotKutu) Topluluk.robot.sifirla(robotKutu);
+      }finally{
+        btn.disabled = false; btn.textContent = 'Gönder';
+      }
+    } else if(ILETISIM_FORM_ADRESI){
       const btn = document.getElementById('contactSubmit');
       btn.disabled = true; btn.textContent = 'Gönderiliyor…';
       try{
@@ -2305,7 +2413,7 @@ function renderIletisim(){
 function footerHtml(){
   return `<footer class="site-footer">
     <div class="footer-not">Bu site, Cübbeli Ahmet Hocaefendi'nin (Sellemehullâh) eser ve beyânlarından şahsî gayretle derlenmiş gönüllü bir çalışmadır; Hocaefendi'nin veya bağlı kurumların resmî sitesi değildir.</div>
-    <div class="footer-baglantilar"><a href="#/gizlilik">Gizlilik ve Kullanım Şartları</a><span class="cal-sep">·</span><a href="#/iletisim">İletişim</a><span class="cal-sep">·</span><a href="#/uygulama">📱 Uygulamayı İndir</a></div>
+    <div class="footer-baglantilar"><a href="#/gizlilik">Gizlilik ve Kullanım Şartları</a><span class="cal-sep">·</span><a href="#/iletisim">İletişim</a>${window.UYGULAMA_ICI ? '' : '<span class="cal-sep">·</span><a href="#/uygulama">📱 Uygulamayı İndir</a>'}</div>
     © ${new Date().getFullYear()} Evrâd-ı Mahmûdiyye Külliyâtı. Tüm hakları saklıdır.
   </footer>`;
 }
@@ -2345,11 +2453,14 @@ function renderGizlilik(){
 
       <h3 class="article-heading">2. Üyelik ve yorumlar</h3>
       <p class="article-p">«Yazılar» bölümünde yorum yapmak için üye olmanız gerekir. Üyelikte adınız (görünecek isim), e-posta adresiniz ve yazdığınız yorumlar işlenir. Bu veriler; üyelik hizmetinin sağlanması, yorumların yayınlanması ve kötüye kullanımın önlenmesi amaçlarıyla, KVKK'nın 5. maddesindeki «sözleşmenin ifası» ve «meşrû menfaat» hukukî sebeplerine dayanılarak işlenir.</p>
-      <p class="article-p">Üyelik ve yorum altyapısı Google'ın Firebase hizmeti ile sağlanmaktadır; bu nedenle verileriniz yurt dışındaki sunucularda saklanabilir. Görünecek isminiz ve yorumlarınız sitedeki herkes tarafından görülebilir; e-posta adresiniz diğer kullanıcılara gösterilmez.</p>
+      <p class="article-p">Üyelik, yorum ve sohbet altyapısı Cloudflare hizmeti ile sağlanmaktadır; bu nedenle verileriniz yurt dışındaki sunucularda saklanabilir. Şifreniz okunamayacak biçimde (tek yönlü şifrelenmiş olarak) saklanır. Verilerin kaybolmaması için düzenli yedek alınır; yedekler yalnızca site yönetiminin erişebildiği gizli bir depoda tutulur. Görünecek isminiz ve yorumlarınız sitedeki herkes tarafından görülebilir; e-posta adresiniz diğer kullanıcılara gösterilmez.</p>
       <p class="article-p">Hesabınızı ve tüm yorumlarınızı dilediğiniz zaman «Yazılar → Hesabım → Hesabımı ve yorumlarımı sil» adımlarıyla kendiniz silebilirsiniz.</p>
 
       <h3 class="article-heading">3. İletişim formu</h3>
-      <p class="article-p">İletişim formu ile gönderdiğiniz isim, e-posta ve mesaj, yalnızca size cevap verebilmek için kullanılır ve üçüncü kişilerle paylaşılmaz.</p>
+      <p class="article-p">İletişim formu ile gönderdiğiniz isim, e-posta ve mesaj, açık rızanıza dayanarak yalnızca size cevap verebilmek için işlenir, üçüncü kişilerle paylaşılmaz ve cevaplandıktan sonra silinir. Kötüye kullanımı (spam) önlemek için mesajla birlikte IP adresiniz de kısa süreliğine kaydedilir.</p>
+
+      <h3 class="article-heading">3a. Topluluk denetimi</h3>
+      <p class="article-p">Topluluğun huzuru için yorum ve mesajlar otomatik olarak uygunsuz ifade, bağlantı ve telefon numarası bakımından denetlenir. Üç farklı üyenin şikâyet ettiği içerik, yönetim inceleyene kadar otomatik olarak gizlenir. Site yönetimi ve görevlendirdiği moderatörler kurallara aykırı içerikleri kaldırabilir ve hesapları durdurabilir.</p>
 
       <h3 class="article-heading">4. Haklarınız</h3>
       <p class="article-p">KVKK'nın 11. maddesi uyarınca kişisel verilerinizin işlenip işlenmediğini öğrenme, düzeltilmesini veya silinmesini isteme ve diğer haklarınızı kullanmak için bize ${iletisim} üzerinden ulaşabilirsiniz.</p>
@@ -2361,7 +2472,7 @@ function renderGizlilik(){
         <li>Kurallara aykırı yorumlar ve hesaplar, önceden haber verilmeksizin kaldırılabilir.</li>
         <li>Yorumların sorumluluğu yazan kişiye aittir.</li>
       </ul>
-      <p class="article-p" style="font-size:.9rem; color:var(--ink-soft);">Son güncelleme: ${new Date(2026, 10, 23).getDate()} Kasım 2026</p>
+      <p class="article-p" style="font-size:.9rem; color:var(--ink-soft);">Son güncelleme: 29 Kasım 2026</p>
     </div>
     ${footerHtml()}`;
   window.scrollTo({top:0});
@@ -2730,12 +2841,16 @@ function sayacHtml(repeat){
   const sayilar = (String(repeat).match(/\d+/g) || []).map(Number);
   const hedef = sayilar.length ? Math.max(...sayilar) : 0;
   if(hedef < 3) return '';
-  return `<div class="sayac-wrap"><button type="button" class="sayac-btn" data-hedef="${hedef}" data-sayi="0" aria-label="Sayaç: 0 / ${hedef}. Saymak için dokunun">
+  return `<div class="sayac-wrap"><div role="button" tabindex="0" class="sayac-btn" data-hedef="${hedef}" data-sayi="0" aria-label="Sayaç: 0 / ${hedef}. Saymak için dokunun">${HAPTIK_KATMAN}
       <svg class="sayac-halka" viewBox="0 0 44 44" aria-hidden="true"><circle class="sh-arka" cx="22" cy="22" r="19"/><circle class="sh-on" cx="22" cy="22" r="19" style="stroke-dasharray:119.4;stroke-dashoffset:119.4"/></svg>
       <span class="sayac-deger"><b>0</b><small>/${hedef}</small></span>
-    </button><button type="button" class="sayac-sifirla" aria-label="Sayacı sıfırla" title="Sıfırla">↺</button></div>`;
+    </div><button type="button" class="sayac-sifirla" aria-label="Sayacı sıfırla" title="Sıfırla">↺</button></div>`;
 }
+document.addEventListener('keydown', (e)=>{
+  if((e.key==='Enter' || e.key===' ') && e.target.classList && e.target.classList.contains('sayac-btn')){ e.preventDefault(); e.target.click(); }
+});
 document.addEventListener('click', (e)=>{
+  if(haptikTiklamasiMi(e)) return;
   const sif = e.target.closest && e.target.closest('.sayac-sifirla');
   const btn = sif ? sif.parentElement.querySelector('.sayac-btn') : (e.target.closest && e.target.closest('.sayac-btn'));
   if(!btn) return;
@@ -2750,7 +2865,7 @@ document.addEventListener('click', (e)=>{
   btn.setAttribute('aria-label', tamam ? `Sayaç tamamlandı: ${hedef}` : `Sayaç: ${sayi} / ${hedef}. Saymak için dokunun`);
   btn.classList.toggle('tamam', tamam);
   btn.classList.remove('vurus'); void btn.offsetWidth; if(!sif) btn.classList.add('vurus');
-  try{ if(navigator.vibrate && !sif) navigator.vibrate(tamam ? [60,40,60] : 12); }catch(_){}
+  if(!sif) titresimVer(tamam ? [60,40,60] : 30);
 });
 // Liste maddesi büyük ölçüde Arapça ise, diğer duâ metinleri gibi çerçeveli kutu içinde gösterilir.
 function arapcaOrani(t){
@@ -2931,6 +3046,8 @@ function entryBodyHtml(d, uid){
   html += noteBlockHtml(d, uid);
   return html;
 }
+// «Bugün okudum» düğmesinin içi: telefonda yalnızca ✓ işareti görünür
+function okunduIcerik(oldu){ return `<span class="ok-isaret" aria-hidden="true">✓</span><span class="ok-yazi">${oldu ? 'Bugün okundu' : 'Bugün okudum'}</span>`; }
 function renderVirdContent(item, focusIdx, yenidenCiz){
   setRoute(itemYolu(item) + (focusIdx!==undefined && !isNaN(focusIdx) ? '/'+focusIdx : ''));
   const key = item.key;
@@ -2951,7 +3068,7 @@ function renderVirdContent(item, focusIdx, yenidenCiz){
       <div class="arac-sag">
         <button type="button" class="arac-btn" id="ekranBtn" aria-pressed="false" title="Okurken ekranı açık tut"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="3.4" stroke="currentColor" stroke-width="1.6"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="arac-yazi">Ekranı açık tut</span></button>
         <button type="button" class="arac-btn" id="zikirBtn" title="Zikirmatik"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true"><g fill="currentColor"><circle cx="10" cy="2.8" r="1.5"/><circle cx="14.6" cy="4.6" r="1.5"/><circle cx="16.6" cy="9" r="1.5"/><circle cx="15.2" cy="13.6" r="1.5"/><circle cx="4.8" cy="13.6" r="1.5"/><circle cx="3.4" cy="9" r="1.5"/><circle cx="5.4" cy="4.6" r="1.5"/></g><path d="M10 15.2v3.3M8.4 18.6h3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="15.5" r="1.7" fill="currentColor"/></svg><span class="arac-yazi">Zikirmatik</span></button>
-        ${(sec.groupKey==='gunluk' || sec.groupKey==='haftalik') ? `<button type="button" class="okundu-btn${bugunOkunduMu(key)?' aktif':''}" id="okunduBtn" aria-pressed="${bugunOkunduMu(key)}">${bugunOkunduMu(key)?'✓ Bugün okundu':'Bugün okudum'}</button>` : ''}
+        ${(sec.groupKey==='gunluk' || sec.groupKey==='haftalik') ? `<button type="button" class="okundu-btn${bugunOkunduMu(key)?' aktif':''}" id="okunduBtn" aria-pressed="${bugunOkunduMu(key)}" title="Bugün okudum olarak işaretle">${okunduIcerik(bugunOkunduMu(key))}</button>` : ''}
       </div>
     </div>
     ${data.malumat.length ? `<div class="malumat-panel">
@@ -3013,7 +3130,7 @@ function renderVirdContent(item, focusIdx, yenidenCiz){
   if(okBtn) okBtn.onclick = ()=>{
     const oldu = okunduDegistir(key);
     okBtn.classList.toggle('aktif', oldu); okBtn.setAttribute('aria-pressed', String(oldu));
-    okBtn.textContent = oldu ? '✓ Bugün okundu' : 'Bugün okudum';
+    okBtn.innerHTML = okunduIcerik(oldu);
     if(oldu){ const n = seriGunSayisi(); bildirimGoster(n>1 ? `Allah kabul etsin. ${n} gündür aralıksız vird okuyorsunuz.` : 'Allah kabul etsin.'); }
   };
   document.getElementById('ekranBtn').onclick = ()=> EkranAcik.degistir();
@@ -3191,7 +3308,7 @@ route();
 erisilebilirlikUygula();
 
 /* Çevrimdışı kullanım (yalnızca sitede yayındayken; dosyadan açıldığında çalışmaz) */
-if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.UYGULAMA_ICI){
   window.addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
   // Yeni sürüm devreye girince sayfayı bir kez yenile (eski ve yeni dosyalar karışmasın)
   if(navigator.serviceWorker.controller){

@@ -2,10 +2,10 @@
    - Kurulumda sitenin bütün dosyaları (sayfa, betikler, vird ve Kur'ân verisi, yazı tipleri, simgeler)
      cihaza kaydedilir; site bir kez açıldıktan sonra internet olmadan da çalışır.
    - Sayfa (HTML): önce internet (en fazla 4 sn beklenir), yoksa kayıtlı hâli.
-   - Diğer dosyalar: kayıtlı hâl hemen açılır, internet varsa arka planda güncellenir.
+   - Diğer dosyalar da önce internetten (4 sn) alınır; yoksa kayıtlı hâl açılır.
    - Kitap sayfası görselleri açıldıkça kaydedilir ve sürüm değişse de silinmez.
    - Firebase kütüphanesi ve Google yazı tipleri ilk kullanımda kaydedilir. */
-const SURUM = 'em-v21';
+const SURUM = 'em-v30';
 const ONBELLEK = SURUM;
 const GORSEL_ONBELLEK = 'em-kaynak-gorselleri';
 const DIS_ONBELLEK = 'em-dis-kaynaklar';
@@ -75,13 +75,13 @@ self.addEventListener('fetch', (e)=>{
     return;
   }
 
-  // Sitenin diğer dosyaları: kayıtlı hâl hemen, arka planda güncelle
+  // Sitenin diğer dosyaları: önce internet (en fazla 4 sn), yoksa kayıtlı hâl.
+  // Böylece güncellemeden sonra sayfa ile betikler hep aynı sürümden gelir.
   if(ayniSite){
     e.respondWith(
-      caches.match(req, {ignoreSearch:true}).then(kayitli=>{
-        const ag = fetch(req).then(y=> kaydet(ONBELLEK, req, y)).catch(()=> kayitli);
-        return kayitli || ag;
-      })
+      Promise.race([fetch(req), zamanAsimi(4000)])
+        .then(y=> (y && y.ok) ? kaydet(ONBELLEK, req, y) : caches.match(req, {ignoreSearch:true}).then(k=> k || y))
+        .catch(()=> caches.match(req, {ignoreSearch:true}).then(k=> k || fetch(req)))
     );
     return;
   }

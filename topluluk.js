@@ -2,7 +2,8 @@
    YAZILAR VE MÜZÂKERE (yönetici yazıları + üye yorumları)
    ---------------------------------------------------------------------
    Çalışma şekilleri:
-   - FIREBASE_AYARLARI doluysa  → gerçek üyelik ve canlı yorumlar (Firebase).
+   - TOPLULUK_API doluysa → gerçek üyelik ve yorumlar (Cloudflare Worker + D1,
+     sunucu kodu: cloudflare/topluluk-worker.js).
    - Boşsa ve site yerelde açılmışsa (localhost / dosya) → DENEME MODU:
      veriler sadece o tarayıcıda saklanır, tasarımı görmek içindir.
    - Boşsa ve site yayındaysa → bölüm gizlenir.
@@ -26,11 +27,10 @@ const Topluluk = (()=>{
   const SES_AZAMI = 8;
   const SES_AKTIF_MS = 60000;      // bu süre içinde nabız atmayan katılımcı odada sayılmaz
   let sesli = null;                // aktif sesli oda durumu
-  const FIREBASE_SURUM = '10.12.2';
   const YORUM_AZAMI = 2000;
   const ETIKETLER = ['Yazı','Duyuru','Hatırlatma','Soru-Cevap'];
 
-  let arka = null;          // seçili altyapı (firebase / demo)
+  let arka = null;          // seçili altyapı (bulut / demo)
   let hazirlaniyor = null;
   let kullanici = null;     // {uid, isim, eposta, yonetici, dogrulandi}
   let ayarlar = {yorumOnayi:false};
@@ -42,7 +42,8 @@ const Topluluk = (()=>{
 
   /* ---------------- yardımcılar ---------------- */
   function mod(){
-    if(typeof FIREBASE_AYARLARI !== 'undefined' && FIREBASE_AYARLARI && FIREBASE_AYARLARI.apiKey) return 'firebase';
+    if(window.UYGULAMA_ICI) return 'kapali';   // çevrimdışı Android uygulamasında topluluk yok
+    if(typeof TOPLULUK_API !== 'undefined' && TOPLULUK_API) return 'bulut';
     if(location.protocol==='file:' || ['localhost','127.0.0.1','[::1]'].includes(location.hostname)) return 'demo';
     return 'kapali';
   }
@@ -66,6 +67,28 @@ const Topluluk = (()=>{
       'auth/requires-recent-login':'Güvenlik için önce çıkış yapıp tekrar giriş yapmanız, ardından bu işlemi tekrarlamanız gerekiyor.',
       'auth/network-request-failed':'İnternet bağlantısı kurulamadı.',
       'permission-denied':'Bu işlem için yetkiniz yok.',
+      'cok-fazla':'Çok sık işlem yaptınız. Lütfen biraz bekleyip tekrar deneyin.',
+      'robot-dogrulama':'Robot doğrulaması tamamlanamadı. Kutucuğu işaretleyip tekrar deneyin.',
+      'kod-gecersiz':'Kod hatalı veya süresi dolmuş. Yeni kod isteyip tekrar deneyin.',
+      'eposta-kapali':'E-posta gönderimi şu an kullanılamıyor. Lütfen İletişim sayfasından yönetime yazın.',
+      'eposta-gonderilemedi':'E-posta gönderilemedi. Lütfen biraz sonra tekrar deneyin.',
+      'isim-yasak':'Bu isim, yönetim ile karıştırılabileceği için kullanılamaz.',
+      'isim-kisa':'Lütfen en az 2 harfli bir isim yazın.',
+      'engelli':'Hesabınız kurallara aykırı kullanım nedeniyle durdurulmuştur.',
+      'dogrulanmamis':'Önce e-posta adresinizi doğrulayın.',
+      'giris-gerek':'Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.',
+      'oda-dolu':'Oda şu an dolu. Biraz sonra tekrar deneyin.',
+      'odada-degil':'Odadan düşmüş görünüyorsunuz. Sayfayı yenileyip tekrar katılın.',
+      'resim-gecersiz':'Resim yüklenemedi. Daha küçük bir resim deneyin.',
+      'cok-buyuk':'Gönderilen veri çok büyük.',
+      'bulunamadi':'Aradığınız içerik bulunamadı.',
+      'sunucu':'Sunucuda bir hata oluştu. Lütfen biraz sonra tekrar deneyin.',
+      'veritabani-yok':'Topluluk sunucusu henüz kurulmadı.',
+      'yasakli-icerik':'Yazdığınız metin uygunsuz ifade içerdiği için gönderilmedi. Lütfen edebe uygun bir dil kullanın.',
+      'baglanti-yasak':'Güvenlik için bağlantı, web adresi ve e-posta adresi paylaşılamaz.',
+      'telefon-yasak':'Güvenliğiniz için telefon numarası paylaşılamaz.',
+      'cok-hizli':'Form çok hızlı gönderildi. Lütfen birkaç saniye bekleyip tekrar deneyin.',
+      'kvkk-onay':'Göndermek için Aydınlatma Metni onay kutusunu işaretleyin.',
     };
     for(const anahtar in tablo){ if(k.includes(anahtar)) return tablo[anahtar]; }
     return 'Bir hata oluştu. Lütfen tekrar deneyin.';
@@ -106,220 +129,221 @@ const Topluluk = (()=>{
   // Veritabanı kurallarıyla aynı: üyeler yönetici izlenimi veren isim alamaz.
   function isimYasak(isim){ return !(kullanici && kullanici.yonetici) && /(y[oö]net|admin|moderat|site sahib)/.test(String(isim||'').toLocaleLowerCase('tr')); }
   const ISIM_YASAK_MESAJ = 'Bu isim, yönetim ile karıştırılabileceği için kullanılamaz.';
+  const yetkili = ()=> !!(kullanici && (kullanici.yonetici || kullanici.moderator));
+  function rolRozeti(u){ return u && u.yonetici ? ' <span class="tp-rozet tp-rozet-yonetici">Yönetici</span>' : u && u.moderator ? ' <span class="tp-rozet tp-rozet-moderator">Moderatör</span>' : ''; }
   function basHarf(isim){ return esc((String(isim||'?').trim()[0] || '?').toLocaleUpperCase('tr')); }
 
-  /* ---------------- altyapı: FIREBASE ---------------- */
-  async function firebaseArka(){
-    const B = `https://www.gstatic.com/firebasejs/${FIREBASE_SURUM}/`;
-    const [appM, authM, fsM] = await Promise.all([
-      import(B+'firebase-app.js'), import(B+'firebase-auth.js'), import(B+'firebase-firestore.js')
-    ]);
-    const app = appM.initializeApp(FIREBASE_AYARLARI);
-    const auth = authM.getAuth(app);
-    auth.languageCode = 'tr';
-    const db = fsM.getFirestore(app);
-    const { collection, doc, addDoc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
-            onSnapshot, query, where, orderBy, limit, serverTimestamp, getCountFromServer } = fsM;
-    const tarihAl = (v)=> v && v.toDate ? v.toDate() : (v || null);
-    const yaziCevir = (s)=>{ const d = s.data({serverTimestamps:'estimate'}); return {id:s.id, ...d, tarih:tarihAl(d.tarih), duzenlendi:tarihAl(d.duzenlendi)}; };
-    const yorumCevir = (s)=>{ const d = s.data({serverTimestamps:'estimate'}); return {id:s.id, ...d, tarih:tarihAl(d.tarih)}; };
-    let oturumCb = null;
-    async function yay(u){
-      if(!oturumCb) return;
-      if(!u){ oturumCb(null); return; }
-      let yonetici = false;
-      try{ yonetici = (await getDoc(doc(db,'yoneticiler',u.uid))).exists(); }catch(e){}
-      // İlk girişte herkese açık profil oluşturulur (e-posta adresi profilde tutulmaz)
-      try{
-        const pr = doc(db,'profiller',u.uid);
-        if(!(await getDoc(pr)).exists()){
-          await setDoc(pr, { isim:(u.displayName||'Üye').slice(0,40), hakkinda:'', sehir:'', katilim:serverTimestamp(), sonGorulme:serverTimestamp() });
-        }
-      }catch(_){}
-      oturumCb({ uid:u.uid, isim:u.displayName || 'Üye', eposta:u.email,
-                 yonetici, dogrulandi: !!u.emailVerified });
+  /* ---------------- altyapı: BULUT (Cloudflare Worker + D1) ----------------
+     Sunucu kodu: cloudflare/topluluk-worker.js. Canlı dinleme yerine aralıklı sorgu kullanılır;
+     sekme arka plandayken sorgular durur (sesli odadayken hariç). */
+  function bulutArka(){
+    const API = String(TOPLULUK_API).replace(/\/+$/,'');
+    const ANAHTAR = 'em_oturum';
+    let token = hafizaOku(ANAHTAR, null);
+    let oturumCb = null, durum = {};
+    const tarih = (t)=> t ? new Date(t) : null;
+    function tokenYaz(t){ token = t || null; hafizaYaz(ANAHTAR, token); }
+    function yay(u){ if(oturumCb) oturumCb(u || null); }
+    async function istek(yontem, yol, govde, secenek){
+      const h = {};
+      if(token) h.Authorization = 'Bearer ' + token;
+      if(govde !== undefined) h['Content-Type'] = 'application/json';
+      let r;
+      try{ r = await fetch(API + yol, { method:yontem, headers:h, body: govde!==undefined ? JSON.stringify(govde) : undefined, keepalive: !!(secenek && secenek.keepalive) }); }
+      catch(e){ throw {code:'auth/network-request-failed'}; }
+      let d = {}; try{ d = await r.json(); }catch(e){}
+      if(!r.ok){
+        if(r.status===401 && token){ tokenYaz(null); yay(null); }
+        throw {code: d.hata || ('http-'+r.status)};
+      }
+      return d;
     }
+    // Aralıklı sorgu: kapatma fonksiyonu döner. «hemen(anahtar)» ile beklemeden yenilenir.
+    const tetikler = new Map();
+    function yokla(anahtar, getir, aralik, cb, hata, arkaPlanda){
+      let kapali = false, zz = null, hataVar = false, calisiyor = false;
+      const tur = async ()=>{
+        clearTimeout(zz);
+        if(kapali) return;
+        if(!arkaPlanda && document.visibilityState==='hidden'){ zz = setTimeout(tur, 1500); return; }
+        if(calisiyor){ zz = setTimeout(tur, 300); return; }
+        calisiyor = true;
+        try{ const v = await getir(); if(!kapali) cb(v); hataVar = false; }
+        catch(e){ if(!hataVar && hata) hata(e); hataVar = true; }
+        calisiyor = false;
+        if(!kapali) zz = setTimeout(tur, typeof aralik==='function' ? aralik() : aralik);
+      };
+      if(!tetikler.has(anahtar)) tetikler.set(anahtar, new Set());
+      tetikler.get(anahtar).add(tur);
+      tur();
+      return ()=>{ kapali = true; clearTimeout(zz); const s = tetikler.get(anahtar); if(s) s.delete(tur); };
+    }
+    function hemen(anahtar){ const s = tetikler.get(anahtar); if(s) s.forEach(f=> setTimeout(f, 0)); }
+    // Kısa süreli paylaşılan sorgular (aynı anda gelen istekler tek istek olur)
+    const onbellek = new Map();
+    function paylasimli(anahtar, sure, getir){
+      const o = onbellek.get(anahtar);
+      if(o && Date.now() - o.zaman < sure) return o.soz;
+      const soz = getir().catch(e=>{ onbellek.delete(anahtar); throw e; });
+      onbellek.set(anahtar, {zaman:Date.now(), soz});
+      return soz;
+    }
+    const yorumSayilari = {};
+    const yaziCevir = (y)=> ({...y, tarih:tarih(y.tarih), duzenlendi:tarih(y.duzenlendi)});
+    const kokYol = (kok, id)=> `/api/${kok}/${encodeURIComponent(id)}`;
+
+    // Sesli oda: oda başına tek sorgu (katılımcılar + bana gelen sinyaller)
+    const sesOdalari = new Map();   // odaId → {katilimciAbone:Set, sinyalAbone:Set, kapat, icerde}
+    function sesOda(odaId){
+      let o = sesOdalari.get(odaId);
+      if(o) return o;
+      o = { katilimciAbone:new Set(), sinyalAbone:new Set(), kapat:null, icerde:false, hataAbone:new Set() };
+      sesOdalari.set(odaId, o);
+      o.kapat = yokla('ses:'+odaId, ()=> istek('GET', '/api/ses/'+encodeURIComponent(odaId)), ()=> o.icerde ? 1500 : 5000, d=>{
+        const k = (d.katilimcilar||[]).map(x=>({...x, giris:tarih(x.giris), sonGorulme:tarih(x.sonGorulme)}));
+        o.katilimciAbone.forEach(f=> f(k));
+        const s = (d.sinyaller||[]).map(x=>({...x, tarih:tarih(x.tarih)}));
+        if(s.length) o.sinyalAbone.forEach(f=> f(s));
+      }, e=> o.hataAbone.forEach(f=> f(e)), true);
+      return o;
+    }
+    function sesOdaBirak(odaId){
+      const o = sesOdalari.get(odaId);
+      if(o && !o.katilimciAbone.size && !o.sinyalAbone.size){ o.kapat(); sesOdalari.delete(odaId); }
+    }
+
     return {
-      tur:'firebase',
-      oturumDinle(cb){ oturumCb = cb; authM.onAuthStateChanged(auth, yay); },
-      girisGoogle(){ return authM.signInWithPopup(auth, new authM.GoogleAuthProvider()); },
-      girisEposta(e,p){ return authM.signInWithEmailAndPassword(auth, e, p); },
-      async kayitEposta(isim, e, p){
-        const c = await authM.createUserWithEmailAndPassword(auth, e, p);
-        await authM.updateProfile(c.user, {displayName:isim});
-        try{ await setDoc(doc(db,'profiller',c.user.uid), {isim:isim.slice(0,40)}, {merge:true}); }catch(_){}
-        try{ await authM.sendEmailVerification(c.user); }catch(_){}
-        await yay(auth.currentUser);
-      },
-      sifreSifirla(e){ return authM.sendPasswordResetEmail(auth, e); },
-      dogrulamaGonder(){ return authM.sendEmailVerification(auth.currentUser); },
-      async dogrulamaYenile(){ await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); await yay(auth.currentUser); },
-      async isimDegistir(isim){ await authM.updateProfile(auth.currentUser, {displayName:isim}); try{ await setDoc(doc(db,'profiller',auth.currentUser.uid), {isim:isim.slice(0,40)}, {merge:true}); }catch(_){} await yay(auth.currentUser); },
-      cikis(){ return authM.signOut(auth); },
-      async hesabiSil(){
-        const u = auth.currentUser;
-        const yazilar = await getDocs(collection(db,'yazilar'));
-        for(const y of yazilar.docs){
-          const benim = await getDocs(query(collection(db,'yazilar',y.id,'yorumlar'), where('uid','==',u.uid)));
-          for(const d of benim.docs) await deleteDoc(d.ref);
-          try{ await deleteDoc(doc(db,'yazilar',y.id,'tesekkurler',u.uid)); }catch(_){}
-        }
-        for(const oda of SOHBET_ODALARI){
-          try{ const benim = await getDocs(query(collection(db,'odalar',oda.id,'mesajlar'), where('uid','==',u.uid))); for(const d of benim.docs) await deleteDoc(d.ref); }catch(_){}
-        }
-        for(const oda of SESLI_ODALAR){ try{ await deleteDoc(doc(db,'sesOdalari',oda.id,'katilimcilar',u.uid)); }catch(_){} }
-        try{ await deleteDoc(doc(db,'profiller',u.uid)); }catch(_){}
-        await u.delete();
-      },
+      tur:'bulut',
       async ayarlarGetir(){
-        try{ const s = await getDoc(doc(db,'ayarlar','genel')); return s.exists() ? s.data() : {yorumOnayi:false}; }
-        catch(e){ return {yorumOnayi:false}; }
+        durum = await istek('GET', '/api/durum');
+        if(!durum.uye && token) tokenYaz(null);
+        return durum.ayarlar || {yorumOnayi:false};
       },
-      ayarKaydet(o){ return setDoc(doc(db,'ayarlar','genel'), o, {merge:true}); },
+      robotKorumasi(){ return !!(durum.robot && typeof TURNSTILE_SITE_ANAHTARI!=='undefined' && TURNSTILE_SITE_ANAHTARI); },
+      epostaAcik(){ return !!durum.eposta; },
+      oturumDinle(cb){ oturumCb = cb; cb(durum.uye || null); },
+      async girisEposta(e, p){ const d = await istek('POST', '/api/giris', {eposta:e, sifre:p}); tokenYaz(d.token); yay(d.uye); },
+      async kayitEposta(isim, e, p, robot){ const d = await istek('POST', '/api/kayit', {isim, eposta:e, sifre:p, robot}); tokenYaz(d.token); yay(d.uye); return d.uye; },
+      sifreSifirla(e, robot){ return istek('POST', '/api/sifre-sifirla', {eposta:e, robot}); },
+      async sifreYenile(e, kod, sifre){ const d = await istek('POST', '/api/sifre-yenile', {eposta:e, kod, sifre}); tokenYaz(d.token); yay(d.uye); },
+      dogrulamaGonder(){ return istek('POST', '/api/dogrulama-gonder', {}); },
+      async dogrula(kod){ const d = await istek('POST', '/api/dogrula', {kod}); yay(d.uye); },
+      async dogrulamaYenile(){ const d = await istek('GET', '/api/durum'); durum = d; yay(d.uye); },
+      async isimDegistir(isim){ const d = await istek('PUT', '/api/profil', {isim}); yay(d.uye); },
+      async cikis(){ try{ await istek('POST', '/api/cikis', {}); }catch(_){} tokenYaz(null); yay(null); },
+      async hesabiSil(){ await istek('DELETE', '/api/hesap'); tokenYaz(null); yay(null); },
+      ayarKaydet(o){ return istek('PUT', '/api/ayarlar', o); },
       yazilariDinle(cb, hata){
-        return onSnapshot(query(collection(db,'yazilar'), orderBy('tarih','desc'), limit(50)),
-          s=> cb(s.docs.map(yaziCevir)), hata);
+        return yokla('yazilar', ()=> istek('GET', '/api/yazilar'), 90000, d=>{
+          d.yazilar.forEach(y=> yorumSayilari['yazilar|'+y.id] = y.yorumSayisi);
+          cb(d.yazilar.map(yaziCevir));
+        }, hata);
       },
-      async sonYazi(){
-        const s = await getDocs(query(collection(db,'yazilar'), orderBy('tarih','desc'), limit(1)));
-        return s.docs.length ? yaziCevir(s.docs[0]) : null;
+      async sonYazi(){ const d = await paylasimli('sonyazi', 60000, ()=> istek('GET', '/api/yazilar?limit=1')); return d.yazilar[0] ? yaziCevir(d.yazilar[0]) : null; },
+      async yaziGetir(id){ const d = await istek('GET', kokYol('yazilar', id)); return d.yazi ? yaziCevir(d.yazi) : null; },
+      async yaziEkle(o){ const d = await istek('POST', '/api/yazilar', o); hemen('yazilar'); return d.id; },
+      async yaziGuncelle(id, o){ await istek('PUT', kokYol('yazilar', id), o); hemen('yazilar'); },
+      async yaziSil(id){ await istek('DELETE', kokYol('yazilar', id)); hemen('yazilar'); },
+      yorumlariDinle(yaziId, cb, hata, kok='yazilar'){
+        return yokla('yorum:'+kok+'|'+yaziId, ()=> istek('GET', kokYol(kok, yaziId)+'/yorumlar'), 30000,
+          d=> cb(d.yorumlar.map(c=>({...c, tarih:tarih(c.tarih)}))), hata);
       },
-      async yaziGetir(id){ const s = await getDoc(doc(db,'yazilar',id)); return s.exists() ? yaziCevir(s) : null; },
-      async yaziEkle(o){ const r = await addDoc(collection(db,'yazilar'), {...o, tarih:serverTimestamp()}); return r.id; },
-      yaziGuncelle(id, o){ return updateDoc(doc(db,'yazilar',id), {...o, duzenlendi:serverTimestamp()}); },
-      async yaziSil(id){
-        for(const alt of ['yorumlar','tesekkurler']){
-          const s = await getDocs(collection(db,'yazilar',id,alt));
-          for(const d of s.docs) await deleteDoc(d.ref);
-        }
-        await deleteDoc(doc(db,'yazilar',id));
-      },
-      yorumlariDinle(yaziId, cb, hata){
-        const kayit = {}; const parcalar = [];
-        const yayinla = ()=>{
-          const tum = {}; parcalar.forEach(p=> Object.assign(tum, p));
-          cb(Object.values(tum).sort((a,b)=>(a.tarih||0)-(b.tarih||0)));
-        };
-        const dinle = (q)=>{
-          const i = parcalar.length; parcalar.push({});
-          return onSnapshot(q, s=>{ const m = {}; s.docs.forEach(d=> m[d.id] = yorumCevir(d)); parcalar[i] = m; yayinla(); }, hata);
-        };
-        const col = collection(db,'yazilar',yaziId,'yorumlar');
-        const kapat = [];
-        if(kullanici && kullanici.yonetici){ kapat.push(dinle(col)); }
-        else {
-          kapat.push(dinle(query(col, where('durum','==','yayinda'))));
-          if(kullanici) kapat.push(dinle(query(col, where('uid','==',kullanici.uid))));
-        }
-        return ()=> kapat.forEach(f=>f());
-      },
-      async yorumSayisi(yaziId){
-        try{ const s = await getCountFromServer(query(collection(db,'yazilar',yaziId,'yorumlar'), where('durum','==','yayinda'))); return s.data().count; }
-        catch(e){ return null; }
-      },
-      yorumEkle(yaziId, metin){
-        return addDoc(collection(db,'yazilar',yaziId,'yorumlar'), {
-          uid:kullanici.uid, isim:kullanici.isim.slice(0,60), metin,
-          durum: ayarlar.yorumOnayi ? 'bekliyor' : 'yayinda', tarih:serverTimestamp()
-        });
-      },
-      yorumDurum(yaziId, yorumId, durum){ return updateDoc(doc(db,'yazilar',yaziId,'yorumlar',yorumId), {durum}); },
-      yorumSil(yaziId, yorumId){ return deleteDoc(doc(db,'yazilar',yaziId,'yorumlar',yorumId)); },
-      yorumBildir(yaziId, yorumId, neden){
-        return addDoc(collection(db,'bildirimler'), {yaziId, yorumId, uid:kullanici.uid, neden:String(neden||'').slice(0,300), tarih:serverTimestamp()});
-      },
-      async tesekkurDurumu(yaziId){
-        let sayi = 0, benim = false;
-        try{ sayi = (await getCountFromServer(collection(db,'yazilar',yaziId,'tesekkurler'))).data().count; }catch(e){}
-        if(kullanici){ try{ benim = (await getDoc(doc(db,'yazilar',yaziId,'tesekkurler',kullanici.uid))).exists(); }catch(e){} }
-        return {sayi, benim};
-      },
-      async tesekkurDegistir(yaziId, benim){
-        const r = doc(db,'yazilar',yaziId,'tesekkurler',kullanici.uid);
-        if(benim) await deleteDoc(r); else await setDoc(r, {tarih:serverTimestamp()});
-      },
+      async yorumSayisi(yaziId, kok='yazilar'){ const n = yorumSayilari[kok+'|'+yaziId]; return n==null ? null : n; },
+      async yorumEkle(yaziId, metin, kok='yazilar'){ await istek('POST', kokYol(kok, yaziId)+'/yorumlar', {metin}); hemen('yorum:'+kok+'|'+yaziId); },
+      async yorumDurum(yaziId, yorumId, d, kok='yazilar'){ await istek('PATCH', kokYol(kok, yaziId)+'/yorumlar/'+encodeURIComponent(yorumId), {durum:d}); hemen('yorum:'+kok+'|'+yaziId); },
+      async yorumSil(yaziId, yorumId, kok='yazilar'){ await istek('DELETE', kokYol(kok, yaziId)+'/yorumlar/'+encodeURIComponent(yorumId)); hemen('yorum:'+kok+'|'+yaziId); },
+      yorumBildir(yaziId, yorumId, neden, kok='yazilar'){ return istek('POST', kokYol(kok, yaziId)+'/yorumlar/'+encodeURIComponent(yorumId)+'/bildir', {neden}); },
+      async tesekkurDurumu(yaziId, kok='yazilar'){ try{ return await istek('GET', kokYol(kok, yaziId)+'/tesekkur'); }catch(e){ return {sayi:0, benim:false}; } },
+      tesekkurDegistir(yaziId, benim, kok='yazilar'){ return istek('POST', kokYol(kok, yaziId)+'/tesekkur', {}); },
       async bildirimleriGetir(){
-        const s = await getDocs(query(collection(db,'bildirimler'), orderBy('tarih','desc'), limit(50)));
-        return s.docs.map(d=>({id:d.id, ...d.data(), tarih:tarihAl(d.data().tarih)}));
+        const d = await istek('GET', '/api/bildirimler');
+        return d.bildirimler.map(b=>({ id:b.id, yaziId: b.kok==='yazilar' ? b.hedef : null, resimId: b.kok==='resimler' ? b.hedef : null,
+          odaId:b.oda_id, yorumId:b.yorum_id, mesajId:b.mesaj_id, neden:b.neden, tarih:tarih(b.tarih),
+          hedefMetin:b.hedef_metin, hedefIsim:b.hedef_isim, hedefUid:b.hedef_uid, gizlendi:!!b.gizlendi, sikayetSayisi:b.sikayet_sayisi||1 }));
       },
-      bildirimSil(id){ return deleteDoc(doc(db,'bildirimler',id)); },
-      async profilGetir(uid){
-        const sn = await getDoc(doc(db,'profiller',uid));
-        if(!sn.exists()) return null;
-        const v = sn.data({serverTimestamps:'estimate'});
-        return {uid, ...v, katilim:tarihAl(v.katilim), sonGorulme:tarihAl(v.sonGorulme)};
+      bildirimSil(id){ return istek('DELETE', '/api/bildirimler/'+encodeURIComponent(id)); },
+      uyeEngelle(uid, engel){ return istek('POST', '/api/uyeler/'+encodeURIComponent(uid)+'/engel', {engel:!!engel}); },
+      rolDegistir(uid, moderator){ return istek('POST', '/api/uyeler/'+encodeURIComponent(uid)+'/rol', {moderator:!!moderator}); },
+      async yetkililer(){ return (await istek('GET', '/api/yetkililer')).uyeler.map(u=>({...u, yonetici:!!u.yonetici, moderator:!!u.moderator, engelli:!!u.engelli})); },
+      async yasakliGetir(){ return (await istek('GET', '/api/yasakli')).kelimeler; },
+      yasakliKaydet(kelimeler){ return istek('PUT', '/api/yasakli', {kelimeler}); },
+      async iletisimListe(){ return (await istek('GET', '/api/iletisim')).mesajlar.map(m=>({...m, tarih:tarih(m.tarih)})); },
+      iletisimSil(id){ return istek('DELETE', '/api/iletisim/'+encodeURIComponent(id)); },
+      iletisimGonder(o){ return istek('POST', '/api/iletisim', o); },
+      async mesajGeriAl(odaId, id){ await istek('POST', '/api/odalar/'+encodeURIComponent(odaId)+'/mesajlar/'+encodeURIComponent(id)+'/geri', {}); hemen('oda:'+odaId); },
+      yedekIndir(){ return istek('GET', '/api/yedek'); },
+      yedekAl(){ return istek('POST', '/api/yedek/simdi', {}); },
+      resimleriDinle(cb, hata){
+        return yokla('resimler', ()=> istek('GET', '/api/resimler'), 120000, d=>{
+          d.resimler.forEach(r=> yorumSayilari['resimler|'+r.id] = r.yorumSayisi);
+          cb(d.resimler.map(yaziCevir));
+        }, hata);
       },
-      async profilKaydet(o){
-        const u = auth.currentUser;
-        await setDoc(doc(db,'profiller',u.uid), {isim:o.isim, hakkinda:o.hakkinda||'', sehir:o.sehir||''}, {merge:true});
-        if(o.isim && o.isim!==u.displayName){ await authM.updateProfile(u, {displayName:o.isim}); await yay(u); }
-      },
-      async gorulduIsaretle(){
-        if(!auth.currentUser) return;
-        try{ await setDoc(doc(db,'profiller',auth.currentUser.uid), {sonGorulme:serverTimestamp()}, {merge:true}); }catch(_){}
-      },
-      async cevrimiciSayisi(){
-        try{
-          const esik = fsM.Timestamp.fromDate(new Date(Date.now() - 5*60000));
-          return (await getCountFromServer(query(collection(db,'profiller'), where('sonGorulme','>',esik)))).data().count;
-        }catch(e){ return null; }
-      },
+      async sonResim(){ const d = await paylasimli('sonresim', 60000, ()=> istek('GET', '/api/resimler?limit=1')); return d.resimler[0] ? yaziCevir(d.resimler[0]) : null; },
+      async resimGetir(id){ const d = await istek('GET', kokYol('resimler', id)); return d.resim ? yaziCevir(d.resim) : null; },
+      async resimEkle(o){ const d = await istek('POST', '/api/resimler', {baslik:o.baslik, aciklama:o.aciklama, kucuk:o.kucuk, tam:o.tam, en:o.en, boy:o.boy}); hemen('resimler'); return d.id; },
+      async resimGuncelle(id, o){ await istek('PUT', kokYol('resimler', id), {baslik:o.baslik, aciklama:o.aciklama}); hemen('resimler'); },
+      async resimSil(id){ await istek('DELETE', kokYol('resimler', id)); hemen('resimler'); },
+      async profilGetir(uid){ const d = await istek('GET', '/api/profil/'+encodeURIComponent(uid)); return d.profil ? {...d.profil, katilim:tarih(d.profil.katilim), sonGorulme:tarih(d.profil.sonGorulme)} : null; },
+      async profilKaydet(o){ const d = await istek('PUT', '/api/profil', {isim:o.isim, hakkinda:o.hakkinda||'', sehir:o.sehir||''}); yay(d.uye); },
+      async gorulduIsaretle(){ if(token){ try{ await istek('POST', '/api/goruldu', {}); }catch(_){} } },
+      async cevrimiciSayisi(){ try{ return (await paylasimli('cevrimici', 60000, ()=> istek('GET', '/api/cevrimici'))).sayi; }catch(e){ return null; } },
       mesajlariDinle(odaId, cb, hata){
-        return onSnapshot(query(collection(db,'odalar',odaId,'mesajlar'), orderBy('tarih','desc'), limit(100)),
-          sn=> cb(sn.docs.map(yorumCevir).reverse()), hata);
+        const harita = new Map(); let son = 0, sonHareket = Date.now();
+        const yol = '/api/odalar/'+encodeURIComponent(odaId)+'/mesajlar';
+        return yokla('oda:'+odaId, ()=> istek('GET', yol + (son ? '?sonra='+son : '')), ()=> Date.now() - sonHareket < 120000 ? 4000 : 10000, d=>{
+          let degisti = !son;
+          d.mesajlar.forEach(m=>{
+            son = Math.max(son, m.guncel || m.tarih || 0);
+            if(m.silindi){ if(harita.delete(m.id)) degisti = true; }
+            else { harita.set(m.id, {...m, tarih:tarih(m.tarih)}); degisti = true; }
+          });
+          if(d.mesajlar.length && son) sonHareket = Date.now();
+          if(!son) son = d.simdi || 0;
+          if(degisti) cb([...harita.values()].sort((a,b)=> a.tarih - b.tarih).slice(-150));
+        }, hata);
       },
-      mesajGonder(odaId, metin){
-        return addDoc(collection(db,'odalar',odaId,'mesajlar'), {uid:kullanici.uid, isim:kullanici.isim.slice(0,60), metin, tarih:serverTimestamp()});
-      },
-      mesajSil(odaId, id){ return deleteDoc(doc(db,'odalar',odaId,'mesajlar',id)); },
-      mesajBildir(odaId, mesajId, neden){
-        return addDoc(collection(db,'bildirimler'), {odaId, mesajId, uid:kullanici.uid, neden:String(neden||'').slice(0,300), tarih:serverTimestamp()});
-      },
+      async mesajGonder(odaId, metin){ await istek('POST', '/api/odalar/'+encodeURIComponent(odaId)+'/mesajlar', {metin}); hemen('oda:'+odaId); onbellek.delete('odaozet'); },
+      async mesajSil(odaId, id){ await istek('DELETE', '/api/odalar/'+encodeURIComponent(odaId)+'/mesajlar/'+encodeURIComponent(id)); hemen('oda:'+odaId); },
+      mesajBildir(odaId, mesajId, neden){ return istek('POST', '/api/odalar/'+encodeURIComponent(odaId)+'/mesajlar/'+encodeURIComponent(mesajId)+'/bildir', {neden}); },
       async odaOzeti(odaId){
-        try{ const sn = await getDocs(query(collection(db,'odalar',odaId,'mesajlar'), orderBy('tarih','desc'), limit(1))); return sn.docs.length ? yorumCevir(sn.docs[0]) : null; }
+        try{ const d = await paylasimli('odaozet', 20000, ()=> istek('GET', '/api/odalar/ozet')); const m = d.odalar[odaId]; return m ? {...m, tarih:tarih(m.tarih)} : null; }
         catch(e){ return null; }
       },
       ses: {
-        tokenAl(){ return auth.currentUser.getIdToken(); },
-        katil(odaId, oturum, sessiz){
-          const u = auth.currentUser;
-          return setDoc(doc(db,'sesOdalari',odaId,'katilimcilar',u.uid),
-            {isim:kullanici.isim.slice(0,60), oturum, sessiz:!!sessiz, giris:serverTimestamp(), sonGorulme:serverTimestamp()});
-        },
-        nabiz(odaId, sessiz){
-          return updateDoc(doc(db,'sesOdalari',odaId,'katilimcilar',auth.currentUser.uid), {sessiz:!!sessiz, sonGorulme:serverTimestamp()});
-        },
+        tokenAl(){ return Promise.resolve(token); },
+        async katil(odaId, oturum, sessiz){ await istek('POST', '/api/ses/'+encodeURIComponent(odaId)+'/katil', {oturum, sessiz:!!sessiz}); sesOda(odaId).icerde = true; hemen('ses:'+odaId); },
+        nabiz(odaId, sessiz){ return istek('POST', '/api/ses/'+encodeURIComponent(odaId)+'/nabiz', {sessiz:!!sessiz}); },
         async ayril(odaId){
-          const u = auth.currentUser; if(!u) return;
-          try{ await deleteDoc(doc(db,'sesOdalari',odaId,'katilimcilar',u.uid)); }catch(_){}
-          try{ const sn = await getDocs(query(collection(db,'sesOdalari',odaId,'sinyaller'), where('kimden','==',u.uid))); for(const d of sn.docs) deleteDoc(d.ref).catch(()=>{}); }catch(_){}
+          const o = sesOdalari.get(odaId); if(o) o.icerde = false;
+          try{ await istek('POST', '/api/ses/'+encodeURIComponent(odaId)+'/ayril', {}, {keepalive:true}); }catch(_){}
         },
-        cikar(odaId, uid){ return deleteDoc(doc(db,'sesOdalari',odaId,'katilimcilar',uid)); },
+        async cikar(odaId, uid){ await istek('POST', '/api/ses/'+encodeURIComponent(odaId)+'/cikar/'+encodeURIComponent(uid), {}); hemen('ses:'+odaId); },
         katilimcilariDinle(odaId, cb, hata){
-          return onSnapshot(collection(db,'sesOdalari',odaId,'katilimcilar'), sn=> cb(sn.docs.map(d=>{
-            const v = d.data({serverTimestamps:'estimate'});
-            return {uid:d.id, isim:v.isim, oturum:v.oturum, sessiz:!!v.sessiz, giris:tarihAl(v.giris), sonGorulme:tarihAl(v.sonGorulme)};
-          })), hata);
+          const o = sesOda(odaId); o.katilimciAbone.add(cb); if(hata) o.hataAbone.add(hata);
+          hemen('ses:'+odaId);
+          return ()=>{ o.katilimciAbone.delete(cb); if(hata) o.hataAbone.delete(hata); sesOdaBirak(odaId); };
         },
-        async aktifSayisi(odaId){
-          try{
-            const esik = fsM.Timestamp.fromDate(new Date(Date.now() - SES_AKTIF_MS));
-            return (await getCountFromServer(query(collection(db,'sesOdalari',odaId,'katilimcilar'), where('sonGorulme','>',esik)))).data().count;
-          }catch(e){ return null; }
-        },
+        async aktifSayisi(odaId){ try{ const d = await paylasimli('sesozet', 15000, ()=> istek('GET', '/api/ses/ozet')); return d.odalar[odaId] || 0; }catch(e){ return null; } },
         adaptor(odaId, oturum){
-          const uid = auth.currentUser.uid;
+          let kuyruk = [], zz = null, bekleyenler = [];
+          const gonder = async ()=>{
+            zz = null;
+            const l = kuyruk; kuyruk = []; const b = bekleyenler; bekleyenler = [];
+            try{ await istek('POST', '/api/ses/'+encodeURIComponent(odaId)+'/sinyal', {sinyaller:l}); b.forEach(x=> x.coz()); }
+            catch(e){ b.forEach(x=> x.red(e)); }
+          };
           return {
             sinyalGonder(kime, hedefOturum, tur, veri){
-              return addDoc(collection(db,'sesOdalari',odaId,'sinyaller'), {kimden:uid, kime, tur, veri, oturum, hedefOturum, tarih:serverTimestamp()});
+              kuyruk.push({kime, hedefOturum, tur, veri, oturum});
+              if(!zz) zz = setTimeout(gonder, tur==='aday' ? 250 : 0);
+              return new Promise((coz, red)=> bekleyenler.push({coz, red}));
             },
             sinyalleriDinle(cb){
-              return onSnapshot(query(collection(db,'sesOdalari',odaId,'sinyaller'), where('kime','==',uid)), sn=>{
-                const l = sn.docChanges().filter(c=>c.type==='added').map(c=>{ const v = c.doc.data({serverTimestamps:'estimate'}); return {id:c.doc.id, ...v, tarih:tarihAl(v.tarih)}; });
-                if(l.length) cb(l);
-              }, ()=>{});
+              const o = sesOda(odaId); o.sinyalAbone.add(cb);
+              return ()=>{ o.sinyalAbone.delete(cb); sesOdaBirak(odaId); };
             },
-            sinyalSil(id){ return deleteDoc(doc(db,'sesOdalari',odaId,'sinyaller',id)); },
+            sinyalSil(){ return Promise.resolve(); },   // sunucu teslim ettiği sinyali kendisi siler
           };
         },
       },
@@ -403,6 +427,12 @@ const Topluluk = (()=>{
       async tesekkurDegistir(yaziId, benim){ const v = oku(); const k = oturum(); let l = v.tesekkur[yaziId]||[]; l = benim ? l.filter(u=>u!==k.uid) : l.concat(k.uid); v.tesekkur[yaziId] = l; yaz(v); },
       async bildirimleriGetir(){ return oku().bildirimler.map(b=>({...b, tarih:new Date(b.tarih)})); },
       async bildirimSil(id){ const v = oku(); v.bildirimler = v.bildirimler.filter(b=>b.id!==id); yaz(v); },
+      resimleriDinle(cb){ return dinle(()=> cb((oku().resimler||[]).slice().sort((a,b)=>b.tarih-a.tarih).map(r=>({...r, tam:undefined, tarih:new Date(r.tarih)})))); },
+      async sonResim(){ const l = (oku().resimler||[]).slice().sort((a,b)=>b.tarih-a.tarih); return l[0] ? {...l[0], tarih:new Date(l[0].tarih)} : null; },
+      async resimGetir(id){ const r = (oku().resimler||[]).find(x=>x.id===id); return r ? {...r, tarih:new Date(r.tarih), duzenlendi:r.duzenlendi?new Date(r.duzenlendi):null} : null; },
+      async resimEkle(o){ const v = oku(); v.resimler = v.resimler||[]; const id = yeniId(); v.resimler.push({...o, id, yazar:'Site Yönetimi', tarih:Date.now()}); try{ yaz(v); }catch(e){ throw new Error('Deneme modunda tarayıcı hafızası doldu; daha küçük bir resim deneyin.'); } return id; },
+      async resimGuncelle(id, o){ const v = oku(); const r = (v.resimler||[]).find(x=>x.id===id); Object.assign(r, {baslik:o.baslik, aciklama:o.aciklama, duzenlendi:Date.now()}); yaz(v); },
+      async resimSil(id){ const v = oku(); v.resimler = (v.resimler||[]).filter(x=>x.id!==id); delete v.yorumlar[id]; delete v.tesekkur[id]; yaz(v); },
       async profilGetir(uid){
         const v = oku(); const k = oturum();
         const p = (v.profiller||{})[uid];
@@ -433,7 +463,7 @@ const Topluluk = (()=>{
     if(arka) return Promise.resolve(arka);
     if(hazirlaniyor) return hazirlaniyor;
     hazirlaniyor = (async ()=>{
-      if(mod()==='firebase') arka = await firebaseArka();
+      if(mod()==='bulut') arka = bulutArka();
       else if(mod()==='demo') arka = demoArka();
       if(!arka) return null;
       ayarlar = await arka.ayarlarGetir();
@@ -458,6 +488,8 @@ const Topluluk = (()=>{
     if(activeSection!=='yazilar' || !gorunum) return;
     if(gorunum.tur==='liste') renderListe(true);
     else if(gorunum.tur==='yazi') renderYazi(gorunum.id, true);
+    else if(gorunum.tur==='resimler') renderResimler(true);
+    else if(gorunum.tur==='resim') renderYazi(gorunum.id, true, 'resimler');
     else if(gorunum.tur==='sohbet') renderSohbetListe(true);
     else if(gorunum.tur==='oda') renderOda(gorunum.id, true);
     else if(gorunum.tur==='sesli'){ if(!sesli) renderSesliOda(gorunum.id, true); }
@@ -474,7 +506,7 @@ const Topluluk = (()=>{
   /* ---------------- oturum çubuğu ---------------- */
   function oturumCubuguHtml(){
     const demoNot = arka && arka.tur==='demo' ? `<div class="tp-demo">
-        <b>Deneme modu:</b> Firebase ayarları henüz girilmediği için bu bölüm sadece bu bilgisayarda örnek verilerle çalışıyor. Yayındaki sitede ziyaretçiler bunu görmez.
+        <b>Deneme modu:</b> Topluluk sunucusu adresi girilmediği için bu bölüm sadece bu bilgisayarda örnek verilerle çalışıyor. Yayındaki sitede ziyaretçiler bunu görmez.
         ${kullanici ? `<label class="tp-demo-yonetici"><input type="checkbox" id="tpDemoYonetici" ${kullanici.yonetici?'checked':''}> Yönetici olarak dene</label>` : ''}
       </div>` : '';
     if(!kullanici){
@@ -483,13 +515,17 @@ const Topluluk = (()=>{
         <button class="tp-btn tp-btn-ana" data-tp="giris">Giriş yap / Üye ol</button>
       </div>`;
     }
-    const dogrulama = (!kullanici.dogrulandi) ? `<div class="tp-uyari">
+    const dogrulama = (!kullanici.dogrulandi) ? (arka && arka.dogrula ? `<div class="tp-uyari">
+        E-posta adresinizi doğrulamanız gerekiyor. <b>${esc(kullanici.eposta)}</b> adresine gönderilen 6 haneli kodu yazın:
+        <form class="tp-kod-form" data-tp="kod-form"><input class="tp-kod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="Doğrulama kodu"><button type="submit" class="tp-btn tp-btn-ana">Doğrula</button></form>
+        <button class="tp-link" data-tp="dogrulama-gonder">Kodu tekrar gönder</button> <span class="tp-kucuk">(gelen kutusunda yoksa «Spam/Gereksiz» klasörüne bakın)</span>
+      </div>` : `<div class="tp-uyari">
         E-posta adresinizi doğrulamanız gerekiyor. ${esc(kullanici.eposta)} adresine gönderilen bağlantıya tıklayın.
         <button class="tp-link" data-tp="dogrulama-gonder">Tekrar gönder</button> · <button class="tp-link" data-tp="dogrulama-yenile">Doğruladım</button>
-      </div>` : '';
+      </div>`) : '';
     return `${demoNot}<div class="tp-oturum">
         <span class="tp-avatar" aria-hidden="true">${basHarf(kullanici.isim)}</span>
-        <span>Hoş geldiniz, <b>${esc(kullanici.isim)}</b>${kullanici.yonetici ? ' <span class="tp-rozet tp-rozet-yonetici">Yönetici</span>' : ''}</span>
+        <span>Hoş geldiniz, <b>${esc(kullanici.isim)}</b>${rolRozeti(kullanici)}</span>
         <span class="tp-bosluk"></span>
         <button class="tp-btn" data-tp="hesabim">Hesabım</button>
       </div>${dogrulama}`;
@@ -499,7 +535,16 @@ const Topluluk = (()=>{
     k.querySelectorAll('[data-tp="giris"]').forEach(b=> b.onclick = ()=> girisPenceresi());
     k.querySelectorAll('[data-tp="hesabim"]').forEach(b=> b.onclick = ()=> hesabimPenceresi());
     k.querySelectorAll('[data-tp="dogrulama-gonder"]').forEach(b=> b.onclick = async ()=>{
-      try{ await arka.dogrulamaGonder(); bildirimGoster('Doğrulama e-postası gönderildi.'); }catch(e){ bildirimGoster(hataMesaji(e)); }
+      try{ await arka.dogrulamaGonder(); bildirimGoster(arka.dogrula ? 'Yeni kod e-postanıza gönderildi.' : 'Doğrulama e-postası gönderildi.'); }catch(e){ bildirimGoster(hataMesaji(e)); }
+    });
+    k.querySelectorAll('[data-tp="kod-form"]').forEach(f=> f.onsubmit = async (e)=>{
+      e.preventDefault();
+      const kod = f.querySelector('input').value.replace(/\D/g,'');
+      if(kod.length !== 6){ bildirimGoster('Lütfen 6 haneli kodu yazın.'); return; }
+      const btn = f.querySelector('button'); btn.disabled = true;
+      try{ await arka.dogrula(kod); bildirimGoster('E-posta adresiniz doğrulandı. Hoş geldiniz!'); }
+      catch(err){ bildirimGoster(hataMesaji(err)); }
+      finally{ btn.disabled = false; }
     });
     k.querySelectorAll('[data-tp="dogrulama-yenile"]').forEach(b=> b.onclick = async ()=>{
       try{ await arka.dogrulamaYenile(); if(!kullanici.dogrulandi) bildirimGoster('Henüz doğrulanmamış görünüyor. E-postadaki bağlantıya tıkladığınızdan emin olun.'); }
@@ -534,12 +579,12 @@ const Topluluk = (()=>{
         <button role="tab" class="${sekme==='giris'?'aktif':''}" data-sekme="giris" aria-selected="${sekme==='giris'}">Giriş yap</button>
         <button role="tab" class="${sekme==='kayit'?'aktif':''}" data-sekme="kayit" aria-selected="${sekme==='kayit'}">Üye ol</button>
       </div>
-      ${googleBtn}
-      <div class="tp-ayirici"><span>veya e-posta ile</span></div>
+      ${arka.girisGoogle ? `${googleBtn}<div class="tp-ayirici"><span>veya e-posta ile</span></div>` : ''}
       <form class="tp-form" id="tpGirisForm" novalidate>
         ${sekme==='kayit' ? `<div class="form-field"><label for="tpIsim">Görünecek isminiz</label><input id="tpIsim" maxlength="40" autocomplete="nickname" placeholder="Örn. Ahmet K." required></div>` : ''}
         <div class="form-field"><label for="tpEposta">E-posta</label><input id="tpEposta" type="email" autocomplete="email" required></div>
         <div class="form-field"><label for="tpSifre">Şifre</label><input id="tpSifre" type="password" autocomplete="${sekme==='kayit'?'new-password':'current-password'}" minlength="6" required></div>
+        ${sekme==='kayit' && arka.robotKorumasi && arka.robotKorumasi() ? `<div class="tp-robot" id="tpRobot"></div>` : ''}
         ${sekme==='kayit' ? `<label class="tp-onay"><input type="checkbox" id="tpKabul"> <span><a href="#/gizlilik" data-tp="gizlilik">Gizlilik ve Kullanım Şartları</a>'nı ve yorum âdâbını okudum, kabul ediyorum.</span></label>` : ''}
         <div class="tp-hata" id="tpHata" role="alert"></div>
         <button type="submit" class="tp-btn tp-btn-ana tp-genis">${sekme==='kayit'?'Üye ol':'Giriş yap'}</button>
@@ -548,7 +593,10 @@ const Topluluk = (()=>{
     const o = pencere('Üyelik', govde);
     const hata = (m)=>{ o.querySelector('#tpHata').textContent = m; };
     o.querySelectorAll('[data-sekme]').forEach(b=> b.onclick = ()=> girisPenceresi(b.dataset.sekme));
-    o.querySelector('[data-tp="google"]').onclick = async ()=>{
+    const robotKutu = o.querySelector('#tpRobot');
+    if(robotKutu) robotYukle(robotKutu);
+    const gBtn = o.querySelector('[data-tp="google"]');
+    if(gBtn) gBtn.onclick = async ()=>{
       if(sekme==='kayit' && !o.querySelector('#tpKabul').checked){ hata('Devam etmek için Gizlilik ve Kullanım Şartları\'nı kabul etmelisiniz.'); return; }
       try{ await arka.girisGoogle(); pencereKapat(); bildirimGoster('Giriş yapıldı.'); }catch(e){ hata(hataMesaji(e)); }
     };
@@ -556,6 +604,7 @@ const Topluluk = (()=>{
     const sf = o.querySelector('[data-tp="sifre"]');
     if(sf) sf.onclick = async ()=>{
       const e = o.querySelector('#tpEposta').value.trim();
+      if(arka.sifreYenile){ sifrePenceresi(e); return; }
       if(!e){ hata('Önce e-posta adresinizi yazın.'); return; }
       try{ await arka.sifreSifirla(e); hata(''); bildirimGoster('Şifre yenileme bağlantısı e-postanıza gönderildi.'); }catch(err){ hata(hataMesaji(err)); }
     };
@@ -570,15 +619,79 @@ const Topluluk = (()=>{
           if(isim.length < 2){ hata('Lütfen en az 2 harfli bir isim yazın.'); return; }
           if(isimYasak(isim)){ hata(ISIM_YASAK_MESAJ); return; }
           if(!o.querySelector('#tpKabul').checked){ hata('Üye olmak için Gizlilik ve Kullanım Şartları\'nı kabul etmelisiniz.'); return; }
-          await arka.kayitEposta(isim, e, p);
+          let robot = '';
+          if(robotKutu){ robot = robotCevabi(robotKutu); if(!robot){ hata('Lütfen robot olmadığınızı doğrulayın.'); return; } }
+          const yeni = await arka.kayitEposta(isim, e, p, robot);
           pencereKapat();
-          bildirimGoster(arka.tur==='firebase' ? 'Üyeliğiniz oluşturuldu. E-postanıza gelen doğrulama bağlantısına tıklayın.' : 'Üyeliğiniz oluşturuldu.');
+          bildirimGoster(yeni && !yeni.dogrulandi ? 'Üyeliğiniz oluşturuldu. E-postanıza gelen 6 haneli kodu sayfadaki kutuya yazın.' : 'Üyeliğiniz oluşturuldu. Hoş geldiniz!');
         } else {
           await arka.girisEposta(e, p);
           pencereKapat(); bildirimGoster('Giriş yapıldı.');
         }
-      }catch(err){ hata(hataMesaji(err)); }
+      }catch(err){ hata(hataMesaji(err)); if(robotKutu) robotSifirla(robotKutu); }
       finally{ btn.disabled = false; }
+    };
+  }
+
+  // Robot koruması (Cloudflare Turnstile): sadece gerektiğinde yüklenir
+  let robotBetik = null;
+  function robotYukle(kutu){
+    if(!robotBetik){
+      robotBetik = new Promise((coz, red)=>{
+        const b = document.createElement('script');
+        b.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        b.async = true; b.onload = coz; b.onerror = ()=>{ robotBetik = null; red(); };
+        document.head.appendChild(b);
+      });
+    }
+    robotBetik.then(()=>{ if(document.body.contains(kutu) && window.turnstile) kutu.dataset.kimlik = window.turnstile.render(kutu, { sitekey:TURNSTILE_SITE_ANAHTARI, language:'tr' }); })
+      .catch(()=>{ kutu.textContent = 'Robot doğrulaması yüklenemedi; sayfayı yenileyin.'; });
+  }
+  function robotCevabi(kutu){ try{ return window.turnstile && kutu.dataset.kimlik ? window.turnstile.getResponse(kutu.dataset.kimlik) || '' : ''; }catch(e){ return ''; } }
+  function robotSifirla(kutu){ try{ if(window.turnstile && kutu.dataset.kimlik) window.turnstile.reset(kutu.dataset.kimlik); }catch(e){} }
+
+  // Şifre yenileme: e-postaya kod gönderilir, kod + yeni şifre ile yenilenir
+  function sifrePenceresi(eposta){
+    const robotVar = arka.robotKorumasi && arka.robotKorumasi();
+    const govde = `
+      <form class="tp-form" id="tpSifreForm1" novalidate>
+        <p class="tp-kucuk">Üye olurken kullandığınız e-posta adresini yazın; size 6 haneli bir kod gönderelim.</p>
+        <div class="form-field"><label for="tpSEposta">E-posta</label><input id="tpSEposta" type="email" autocomplete="email" value="${esc(eposta||'')}" required></div>
+        ${robotVar ? '<div class="tp-robot" id="tpRobot2"></div>' : ''}
+        <button type="submit" class="tp-btn tp-btn-ana tp-genis">Kod gönder</button>
+      </form>
+      <form class="tp-form" id="tpSifreForm2" novalidate hidden>
+        <p class="tp-kucuk">E-postanıza gelen kodu ve yeni şifrenizi yazın. (Gelen kutusunda yoksa «Spam» klasörüne bakın.)</p>
+        <div class="form-field"><label for="tpSKod">Kod</label><input id="tpSKod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></div>
+        <div class="form-field"><label for="tpSYeni">Yeni şifre</label><input id="tpSYeni" type="password" autocomplete="new-password" minlength="6" required></div>
+        <button type="submit" class="tp-btn tp-btn-ana tp-genis">Şifremi yenile</button>
+      </form>
+      <div class="tp-hata" id="tpSHata" role="alert"></div>`;
+    const o = pencere('Şifre yenileme', govde);
+    const hata = (m)=>{ o.querySelector('#tpSHata').textContent = m; };
+    const rk = o.querySelector('#tpRobot2'); if(rk) robotYukle(rk);
+    const f1 = o.querySelector('#tpSifreForm1'), f2 = o.querySelector('#tpSifreForm2');
+    f1.onsubmit = async (ev)=>{
+      ev.preventDefault();
+      const e = f1.querySelector('#tpSEposta').value.trim();
+      if(!e){ hata('E-posta adresinizi yazın.'); return; }
+      let robot = '';
+      if(rk){ robot = robotCevabi(rk); if(!robot){ hata('Lütfen robot olmadığınızı doğrulayın.'); return; } }
+      const b = f1.querySelector('button'); b.disabled = true;
+      try{ await arka.sifreSifirla(e, robot); hata(''); f1.hidden = true; f2.hidden = false; f2.querySelector('input').focus(); }
+      catch(err){ hata(hataMesaji(err)); if(rk) robotSifirla(rk); }
+      finally{ b.disabled = false; }
+    };
+    f2.onsubmit = async (ev)=>{
+      ev.preventDefault();
+      const e = f1.querySelector('#tpSEposta').value.trim();
+      const kod = f2.querySelector('#tpSKod').value.replace(/\D/g,''), yeni = f2.querySelector('#tpSYeni').value;
+      if(kod.length!==6){ hata('Lütfen 6 haneli kodu yazın.'); return; }
+      if(yeni.length < 6){ hata('Şifre en az 6 karakter olmalı.'); return; }
+      const b = f2.querySelector('button'); b.disabled = true;
+      try{ await arka.sifreYenile(e, kod, yeni); pencereKapat(); bildirimGoster('Şifreniz yenilendi ve giriş yapıldı.'); }
+      catch(err){ hata(hataMesaji(err)); }
+      finally{ b.disabled = false; }
     };
   }
 
@@ -625,11 +738,11 @@ const Topluluk = (()=>{
         <p>Site yönetiminin paylaştığı yazıları okuyabilir, üye olarak altlarına yorum yazabilir ve «Allah razı olsun» diyerek duâ ile karşılık verebilirsiniz.</p>
       </div>
       ${oturumCubuguHtml()}
-      ${kullanici && kullanici.yonetici ? yonetimPaneliHtml() : ''}
+      ${yetkili() ? yonetimPaneliHtml() : ''}
       <div id="tpYaziListesi" class="tp-liste"><div class="tp-bos">Yazılar yükleniyor…</div></div>
       ${footerHtml()}`;
     oturumCubuguBagla(); sekmeleriBagla();
-    if(kullanici && kullanici.yonetici) yonetimPaneliBagla();
+    if(yetkili()) yonetimPaneliBagla();
     window.scrollTo({top:y});
     const kutu = document.getElementById('tpYaziListesi');
     const sayaclar = {};
@@ -672,62 +785,193 @@ const Topluluk = (()=>{
       }catch(err){ bildirimGoster(hataMesaji(err)); }
     };
   }
+  // Yönetim / moderasyon paneli. Moderatör yalnızca şikâyetleri ve engellenen üyeleri görür.
   function yonetimPaneliHtml(){
+    const yon = kullanici && kullanici.yonetici;
     return `<div class="tp-yonetim">
-      <div class="tp-yonetim-bas"><b>Yönetim</b>
-        <button class="tp-btn tp-btn-ana" data-tp="yeni-yazi">+ Yeni yazı</button>
+      <div class="tp-yonetim-bas"><b>${yon ? 'Yönetim' : 'Moderasyon'}</b>
+        ${yon ? '<button class="tp-btn tp-btn-ana" data-tp="yeni-yazi">+ Yeni yazı</button>' : ''}
       </div>
       <div id="tpYeniYaziAlani"></div>
-      <label class="tp-onay"><input type="checkbox" id="tpOnayAyar" ${ayarlar.yorumOnayi?'checked':''}> <span>Yorumlar yayınlanmadan önce yönetici onayı beklesin</span></label>
-      <details class="tp-bildirimler" id="tpBildirimler"><summary>Şikâyet edilen yorumlar</summary><div class="tp-bildirim-liste">Yükleniyor…</div></details>
+      ${yon ? `<label class="tp-onay"><input type="checkbox" id="tpOnayAyar" ${ayarlar.yorumOnayi?'checked':''}> <span>Yorumlar yayınlanmadan önce yönetici onayı beklesin</span></label>` : ''}
+      <details class="tp-bildirimler" id="tpBildirimler"><summary>Şikâyet edilen yorumlar ve mesajlar <span class="tp-sayac" id="tpBildirimSayi"></span></summary><div class="tp-bildirim-liste">Yükleniyor…</div></details>
+      ${arka.yetkililer ? `<details class="tp-bildirimler" id="tpYetkililer"><summary>${yon ? 'Moderatörler ve engellenen üyeler' : 'Engellenen üyeler'}</summary><div class="tp-yetkili-liste">Yükleniyor…</div>
+        ${yon ? '<p class="tp-kucuk">Bir üyeyi moderatör yapmak için üyenin profil sayfasını açıp «Moderatör yap» deyin. Moderatörler şikâyetleri inceleyebilir, yorum ve mesajları gizleyip silebilir, üyeleri engelleyebilir; yazı ve resim paylaşamaz.</p>' : ''}</details>` : ''}
+      ${yon && arka.yasakliGetir ? `<details class="tp-bildirimler" id="tpYasakli"><summary>Yasaklı kelimeler</summary>
+        <p class="tp-kucuk">Küfür, hakaret, bağlantı ve telefon numarası içeren yorum ve mesajlar zaten engellenir. Buraya ek kelimeleri her satıra bir tane gelecek şekilde yazabilirsiniz. Sonuna * koyarsanız o kelimeyle başlayan her şey engellenir (örn. <code>reklam*</code>).</p>
+        <textarea id="tpYasakliMetin" rows="5" class="tp-tam-genis" placeholder="her satıra bir kelime"></textarea>
+        <div class="tp-satir"><button class="tp-btn tp-btn-ana" data-tp="yasakli-kaydet">Kaydet</button></div>
+      </details>` : ''}
+      ${yon && arka.iletisimListe ? `<details class="tp-bildirimler" id="tpIletisim"><summary>İletişim formundan gelen mesajlar <span class="tp-sayac" id="tpIletisimSayi"></span></summary><div class="tp-iletisim-liste">Yükleniyor…</div></details>` : ''}
+      ${yon && arka.yedekIndir ? `<details class="tp-bildirimler"><summary>Yedekler</summary>
+        <p class="tp-kucuk">Topluluk verileri her gece otomatik olarak gizli GitHub deposuna yedeklenir. Ayrıca bilgisayarınıza da yedek indirebilirsiniz.</p>
+        <div class="tp-satir"><button class="tp-btn" data-tp="yedek-indir">Yedeği bilgisayara indir</button><button class="tp-btn" data-tp="yedek-al">Şimdi yedekle</button></div>
+      </details>` : ''}
     </div>`;
   }
   function yonetimPaneliBagla(){
+    const yon = kullanici && kullanici.yonetici;
     const alan = document.getElementById('tpYeniYaziAlani');
-    document.querySelector('[data-tp="yeni-yazi"]').onclick = ()=>{ alan.innerHTML = yaziFormuHtml(null); yaziFormuBagla(null, ()=>{ alan.innerHTML=''; }); alan.querySelector('input').focus(); };
-    document.getElementById('tpOnayAyar').onchange = async (e)=>{
+    const yy = document.querySelector('[data-tp="yeni-yazi"]');
+    if(yy) yy.onclick = ()=>{ alan.innerHTML = yaziFormuHtml(null); yaziFormuBagla(null, ()=>{ alan.innerHTML=''; }); alan.querySelector('input').focus(); };
+    const oa = document.getElementById('tpOnayAyar');
+    if(oa) oa.onchange = async (e)=>{
       try{ await arka.ayarKaydet({yorumOnayi:e.target.checked}); ayarlar.yorumOnayi = e.target.checked; bildirimGoster(e.target.checked ? 'Yeni yorumlar artık onayınızdan sonra yayınlanacak.' : 'Yorumlar artık hemen yayınlanacak.'); }
       catch(err){ bildirimGoster(hataMesaji(err)); e.target.checked = !e.target.checked; }
     };
+    const yi = document.querySelector('[data-tp="yedek-indir"]');
+    if(yi) yi.onclick = async ()=>{
+      yi.disabled = true;
+      try{
+        const v = await arka.yedekIndir();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(v)], {type:'application/json'}));
+        a.download = `topluluk-yedek-${new Date().toISOString().slice(0,10)}.json`;
+        document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      }catch(e){ bildirimGoster(hataMesaji(e)); }
+      finally{ yi.disabled = false; }
+    };
+    const ya = document.querySelector('[data-tp="yedek-al"]');
+    if(ya) ya.onclick = async ()=>{
+      ya.disabled = true;
+      try{ const d = await arka.yedekAl(); bildirimGoster(d.github ? 'Yedek GitHub deposuna kaydedildi.' : 'Temizlik yapıldı; GitHub yedeği henüz ayarlanmamış.'); }
+      catch(e){ bildirimGoster(hataMesaji(e)); }
+      finally{ ya.disabled = false; }
+    };
+
+    // ---- şikâyetler ----
     const det = document.getElementById('tpBildirimler');
-    det.addEventListener('toggle', async ()=>{
-      if(!det.open) return;
+    const bildirimleriCiz = async ()=>{
       const liste = det.querySelector('.tp-bildirim-liste');
       try{
         const l = await arka.bildirimleriGetir();
+        const sayi = document.getElementById('tpBildirimSayi'); if(sayi) sayi.textContent = l.length ? `(${l.length})` : '';
         if(!l.length){ liste.textContent = 'Şikâyet yok.'; return; }
-        liste.innerHTML = l.map(b=>`<div class="tp-bildirim"><span>${esc(tarihYaz(b.tarih))} — ${esc(b.neden||'Sebep belirtilmedi')}</span>
-          ${b.odaId ? `<button class="tp-link" data-oda-git="${esc(b.odaId)}">Sohbete git</button>` : `<button class="tp-link" data-git="${esc(b.yaziId)}">Yoruma git</button>`} · <button class="tp-link" data-kaldir="${esc(b.id)}">Kaldır</button></div>`).join('');
+        liste.innerHTML = l.map(b=>{
+          const hedefTur = b.mesajId ? 'mesaj' : 'yorum';
+          const kok = b.resimId ? 'resimler' : 'yazilar';
+          const hedefId = b.resimId || b.yaziId;
+          const durum = b.gizlendi ? `<span class="tp-rozet tp-rozet-gizli">${b.sikayetSayisi >= 3 ? 'Otomatik gizlendi' : 'Gizli'}</span>` : '';
+          const islem = [];
+          if(b.hedefMetin!=null && b.hedefMetin!==''){
+            if(b.gizlendi) islem.push(`<button class="tp-link" data-geri="${esc(b.id)}">Yayına geri al</button>`);
+            else islem.push(`<button class="tp-link" data-gizle="${esc(b.id)}">${hedefTur==='mesaj' ? 'Mesajı kaldır' : 'Yorumu gizle'}</button>`);
+          }
+          if(b.hedefUid && arka.uyeEngelle) islem.push(`<button class="tp-link tp-tehlike" data-engelle="${esc(b.hedefUid)}" data-isim="${esc(b.hedefIsim||'')}">Üyeyi engelle</button>`);
+          islem.push(b.odaId ? `<button class="tp-link" data-oda-git="${esc(b.odaId)}">Sohbete git</button>` : b.resimId ? `<button class="tp-link" data-resim-git="${esc(b.resimId)}">Yoruma git</button>` : `<button class="tp-link" data-git="${esc(b.yaziId)}">Yoruma git</button>`);
+          islem.push(`<button class="tp-link" data-kaldir="${esc(b.id)}">Şikâyeti kapat</button>`);
+          return `<div class="tp-bildirim" data-bid="${esc(b.id)}" data-tur="${hedefTur}" data-kok="${kok}" data-hedef="${esc(hedefId||'')}" data-oda="${esc(b.odaId||'')}" data-yorum="${esc(b.yorumId||'')}" data-mesaj="${esc(b.mesajId||'')}">
+            <span>${esc(tarihYaz(b.tarih))} — ${esc(b.neden||'Sebep belirtilmedi')}${b.sikayetSayisi>1 ? ` · <b>${b.sikayetSayisi} şikâyet</b>` : ''}</span> ${durum}
+            ${b.hedefMetin ? `<blockquote class="tp-bildirim-alinti"><b>${esc(b.hedefIsim||'')}</b>: ${esc(ozet(b.hedefMetin, 300))}</blockquote>` : '<span class="tp-kucuk">(içerik silinmiş)</span>'}
+            <div class="tp-yorum-aksiyon">${islem.join(' · ')}</div>
+          </div>`;
+        }).join('');
+        const kutu = (x)=> x.closest('.tp-bildirim').dataset;
         liste.querySelectorAll('[data-git]').forEach(x=> x.onclick = ()=> renderYazi(x.dataset.git));
         liste.querySelectorAll('[data-oda-git]').forEach(x=> x.onclick = ()=> renderOda(x.dataset.odaGit));
-        liste.querySelectorAll('[data-kaldir]').forEach(x=> x.onclick = async ()=>{ await arka.bildirimSil(x.dataset.kaldir); x.closest('.tp-bildirim').remove(); });
+        liste.querySelectorAll('[data-resim-git]').forEach(x=> x.onclick = ()=> renderYazi(x.dataset.resimGit, false, 'resimler'));
+        liste.querySelectorAll('[data-kaldir]').forEach(x=> x.onclick = async ()=>{ try{ await arka.bildirimSil(x.dataset.kaldir); bildirimleriCiz(); }catch(e){ bildirimGoster(hataMesaji(e)); } });
+        liste.querySelectorAll('[data-gizle]').forEach(x=> x.onclick = async ()=>{
+          const d = kutu(x);
+          try{
+            if(d.tur==='mesaj') await arka.mesajSil(d.oda, d.mesaj);
+            else await arka.yorumDurum(d.hedef, d.yorum, 'gizli', d.kok);
+            bildirimGoster('İçerik yayından kaldırıldı.'); bildirimleriCiz();
+          }catch(e){ bildirimGoster(hataMesaji(e)); }
+        });
+        liste.querySelectorAll('[data-geri]').forEach(x=> x.onclick = async ()=>{
+          const d = kutu(x);
+          try{
+            if(d.tur==='mesaj'){ if(arka.mesajGeriAl) await arka.mesajGeriAl(d.oda, d.mesaj); }
+            else await arka.yorumDurum(d.hedef, d.yorum, 'yayinda', d.kok);
+            bildirimGoster('İçerik yeniden yayında.'); bildirimleriCiz();
+          }catch(e){ bildirimGoster(hataMesaji(e)); }
+        });
+        liste.querySelectorAll('[data-engelle]').forEach(x=> x.onclick = async ()=>{
+          if(!confirm(`${x.dataset.isim||'Bu üye'} engellensin mi? Engellenen üye giriş yapamaz, yorum ve mesaj yazamaz.`)) return;
+          try{ await arka.uyeEngelle(x.dataset.engelle, true); bildirimGoster('Üye engellendi.'); yetkilileriCiz(); }catch(e){ bildirimGoster(hataMesaji(e)); }
+        });
       }catch(e){ liste.textContent = hataMesaji(e); }
-    });
+    };
+    det.addEventListener('toggle', ()=>{ if(det.open) bildirimleriCiz(); });
+    // Bekleyen şikâyet sayısını başlıkta göster
+    arka.bildirimleriGetir().then(l=>{ const s = document.getElementById('tpBildirimSayi'); if(s) s.textContent = l.length ? `(${l.length})` : ''; }).catch(()=>{});
+
+    // ---- moderatörler / engellenenler ----
+    const yd = document.getElementById('tpYetkililer');
+    const yetkilileriCiz = async ()=>{
+      if(!yd) return;
+      const kutu = yd.querySelector('.tp-yetkili-liste');
+      try{
+        const l = (await arka.yetkililer()).filter(u=> yon || u.engelli);
+        if(!l.length){ kutu.textContent = yon ? 'Henüz moderatör veya engellenen üye yok.' : 'Engellenen üye yok.'; return; }
+        kutu.innerHTML = l.map(u=>`<div class="tp-bildirim"><a class="tp-isim" href="#/uye/${encodeURIComponent(u.uid)}">${esc(u.isim)}</a>
+          ${u.yonetici ? '<span class="tp-rozet tp-rozet-yonetici">Yönetici</span>' : ''}${u.moderator ? '<span class="tp-rozet tp-rozet-moderator">Moderatör</span>' : ''}${u.engelli ? '<span class="tp-rozet tp-rozet-gizli">Engelli</span>' : ''}
+          <span class="tp-yorum-aksiyon">${yon && u.moderator ? `<button class="tp-link" data-rol-al="${esc(u.uid)}">Moderatörlükten al</button>` : ''}${u.engelli ? ` <button class="tp-link" data-engel-kaldir="${esc(u.uid)}">Engeli kaldır</button>` : ''}</span></div>`).join('');
+        kutu.querySelectorAll('[data-rol-al]').forEach(x=> x.onclick = async ()=>{ try{ await arka.rolDegistir(x.dataset.rolAl, false); yetkilileriCiz(); }catch(e){ bildirimGoster(hataMesaji(e)); } });
+        kutu.querySelectorAll('[data-engel-kaldir]').forEach(x=> x.onclick = async ()=>{ try{ await arka.uyeEngelle(x.dataset.engelKaldir, false); bildirimGoster('Engel kaldırıldı.'); yetkilileriCiz(); }catch(e){ bildirimGoster(hataMesaji(e)); } });
+      }catch(e){ kutu.textContent = hataMesaji(e); }
+    };
+    if(yd) yd.addEventListener('toggle', ()=>{ if(yd.open) yetkilileriCiz(); });
+
+    // ---- yasaklı kelimeler ----
+    const yk = document.getElementById('tpYasakli');
+    if(yk){
+      yk.addEventListener('toggle', async ()=>{ if(!yk.open) return; try{ document.getElementById('tpYasakliMetin').value = (await arka.yasakliGetir()) || ''; }catch(e){ bildirimGoster(hataMesaji(e)); } });
+      yk.querySelector('[data-tp="yasakli-kaydet"]').onclick = async ()=>{
+        try{ await arka.yasakliKaydet(document.getElementById('tpYasakliMetin').value); bildirimGoster('Yasaklı kelimeler kaydedildi.'); }catch(e){ bildirimGoster(hataMesaji(e)); }
+      };
+    }
+
+    // ---- iletişim mesajları ----
+    const il = document.getElementById('tpIletisim');
+    const iletisimCiz = async ()=>{
+      const kutu = il.querySelector('.tp-iletisim-liste');
+      try{
+        const l = await arka.iletisimListe();
+        const s = document.getElementById('tpIletisimSayi'); if(s) s.textContent = l.length ? `(${l.length})` : '';
+        if(!l.length){ kutu.textContent = 'Mesaj yok.'; return; }
+        kutu.innerHTML = l.map(m=>`<div class="tp-bildirim"><span><b>${esc(m.isim||'İsimsiz')}</b>${m.eposta ? ` · <a href="mailto:${esc(m.eposta)}">${esc(m.eposta)}</a>` : ''} · ${esc(tamTarih(m.tarih))}</span>
+          <blockquote class="tp-bildirim-alinti" style="white-space:pre-wrap;">${esc(m.mesaj)}</blockquote>
+          <div class="tp-yorum-aksiyon"><button class="tp-link tp-tehlike" data-iletisim-sil="${esc(m.id)}">Sil</button></div></div>`).join('');
+        kutu.querySelectorAll('[data-iletisim-sil]').forEach(x=> x.onclick = async ()=>{ if(!confirm('Bu mesaj silinsin mi?')) return; try{ await arka.iletisimSil(x.dataset.iletisimSil); iletisimCiz(); }catch(e){ bildirimGoster(hataMesaji(e)); } });
+      }catch(e){ kutu.textContent = hataMesaji(e); }
+    };
+    if(il){
+      il.addEventListener('toggle', ()=>{ if(il.open) iletisimCiz(); });
+      arka.iletisimListe().then(l=>{ const s = document.getElementById('tpIletisimSayi'); if(s) s.textContent = l.length ? `(${l.length})` : ''; }).catch(()=>{});
+    }
   }
 
   /* ---------------- TEK YAZI + YORUMLAR ---------------- */
-  async function renderYazi(id, yenidenCizim){
-    setRoute('yazilar/'+encodeURIComponent(id));
-    gorunum = {tur:'yazi', id}; temizle();
+  // kok = 'yazilar' (yazı) ya da 'resimler' (resim paylaşımı); yorum ve «Allah razı olsun» ikisinde de aynı çalışır
+  async function renderYazi(id, yenidenCizim, kok='yazilar'){
+    const resimMi = kok==='resimler';
+    setRoute(kok+'/'+encodeURIComponent(id));
+    gorunum = {tur: resimMi ? 'resim' : 'yazi', id}; temizle();
     if(!acikMi()){ kapaliSayfa(); return; }
     if(!arka || !yenidenCizim) yukleniyor();
     let y;
-    try{ await hazirla(); y = await arka.yaziGetir(id); }catch(e){ baglantiHatasi(); return; }
+    try{ await hazirla(); y = resimMi ? await arka.resimGetir(id) : await arka.yaziGetir(id); }catch(e){ baglantiHatasi(); return; }
     if(activeSection!=='yazilar' || !gorunum || gorunum.id!==id) return;
+    const geri = ()=> resimMi ? renderResimler() : goSection('yazilar');
     if(!y){
-      icerik().innerHTML = `<div class="crumb" id="tpGeri"><b>Yazılar</b></div><div class="empty-card"><div class="glyph">۞</div><h2>Yazı bulunamadı</h2><p>Bu yazı kaldırılmış olabilir.</p></div>${footerHtml()}`;
-      document.getElementById('tpGeri').onclick = ()=> goSection('yazilar');
+      icerik().innerHTML = `<div class="crumb" id="tpGeri"><b>${resimMi?'Resimler':'Yazılar'}</b></div><div class="empty-card"><div class="glyph">۞</div><h2>${resimMi?'Resim':'Yazı'} bulunamadı</h2><p>Bu paylaşım kaldırılmış olabilir.</p></div>${footerHtml()}`;
+      document.getElementById('tpGeri').onclick = geri;
       return;
     }
     const kaydirma = yenidenCizim ? window.scrollY : 0;
     const yonetici = kullanici && kullanici.yonetici;
+    const govdeHtml = resimMi
+      ? `<figure class="tp-resim-buyuk"><img src="${esc(y.tam || y.kucuk)}" alt="${esc(y.baslik)}" ${y.en&&y.boy?`width="${Number(y.en)}" height="${Number(y.boy)}"`:''} decoding="async"></figure>${y.aciklama ? yaziBicimle(y.aciklama) : ''}`
+      : yaziBicimle(y.govde);
     icerik().innerHTML = `
-      <div class="back-bar"><button class="back-btn" id="tpGeri">‹ Yazılar</button><span class="back-current">${esc(y.baslik)}</span></div>
-      <article class="tp-yazi">
-        <div class="yazi-kart-ust"><span class="tp-rozet">${esc(y.etiket||'Yazı')}</span><span class="tp-tarih">${esc(tamTarih(y.tarih))}${y.duzenlendi?' · düzenlendi':''}</span></div>
+      <div class="back-bar"><button class="back-btn" id="tpGeri">‹ ${resimMi?'Resimler':'Yazılar'}</button><span class="back-current">${esc(y.baslik)}</span></div>
+      <article class="tp-yazi${resimMi?' tp-resim-sayfa':''}">
+        <div class="yazi-kart-ust"><span class="tp-rozet">${esc(resimMi?'Resim':(y.etiket||'Yazı'))}</span><span class="tp-tarih">${esc(tamTarih(y.tarih))}${y.duzenlendi?' · düzenlendi':''}</span></div>
         <h2>${esc(y.baslik)}</h2>
         <div class="tp-yazar">${esc(y.yazar||'Site Yönetimi')}</div>
-        <div class="tp-yazi-govde" id="tpYaziGovde">${yaziBicimle(y.govde)}</div>
+        <div class="tp-yazi-govde" id="tpYaziGovde">${govdeHtml}</div>
         <div class="tp-yazi-aksiyon">
           <button class="tp-btn tp-tesekkur" id="tpTesekkur" aria-pressed="false">🤲 Allah razı olsun <span id="tpTesekkurSayi"></span></button>
           <button class="tp-btn" id="tpPaylas">Paylaş</button>
@@ -751,23 +995,26 @@ const Topluluk = (()=>{
       ${footerHtml()}`;
     window.scrollTo({top:kaydirma});
     oturumCubuguBagla();
-    document.getElementById('tpGeri').onclick = ()=> goSection('yazilar');
-    document.getElementById('tpPaylas').onclick = ()=> paylas('yazilar/'+encodeURIComponent(id), y.baslik);
+    document.getElementById('tpGeri').onclick = geri;
+    document.getElementById('tpPaylas').onclick = ()=> paylas(kok+'/'+encodeURIComponent(id), y.baslik);
     if(yonetici){
       document.getElementById('tpSil').onclick = async ()=>{
-        if(!confirm('Bu yazı ve altındaki tüm yorumlar kalıcı olarak silinecek. Emin misiniz?')) return;
-        try{ await arka.yaziSil(id); bildirimGoster('Yazı silindi.'); goSection('yazilar'); }catch(e){ bildirimGoster(hataMesaji(e)); }
+        if(!confirm(`Bu ${resimMi?'resim':'yazı'} ve altındaki tüm yorumlar kalıcı olarak silinecek. Emin misiniz?`)) return;
+        try{
+          if(resimMi){ await arka.resimSil(id); bildirimGoster('Resim silindi.'); renderResimler(); }
+          else { await arka.yaziSil(id); bildirimGoster('Yazı silindi.'); goSection('yazilar'); }
+        }catch(e){ bildirimGoster(hataMesaji(e)); }
       };
       document.getElementById('tpDuzenle').onclick = ()=>{
         const g = document.getElementById('tpYaziGovde');
-        g.innerHTML = yaziFormuHtml(y);
-        yaziFormuBagla(y, ()=> renderYazi(id, true));
+        if(resimMi){ g.insertAdjacentHTML('beforeend', resimFormuHtml(y)); resimFormuBagla(y, ()=> renderYazi(id, true, kok)); }
+        else { g.innerHTML = yaziFormuHtml(y); yaziFormuBagla(y, ()=> renderYazi(id, true)); }
       };
     }
     // Allah razı olsun
     const tb = document.getElementById('tpTesekkur');
     const tDurum = async ()=>{
-      const d = await arka.tesekkurDurumu(id);
+      const d = await arka.tesekkurDurumu(id, kok);
       document.getElementById('tpTesekkurSayi') && (document.getElementById('tpTesekkurSayi').textContent = d.sayi ? `(${d.sayi})` : '');
       tb.classList.toggle('aktif', d.benim); tb.setAttribute('aria-pressed', String(d.benim));
       tb.dataset.benim = d.benim ? '1' : '';
@@ -776,7 +1023,7 @@ const Topluluk = (()=>{
     tb.onclick = async ()=>{
       if(!kullanici){ girisPenceresi(); return; }
       if(!kullanici.dogrulandi){ bildirimGoster('Önce e-posta adresinizi doğrulayın.'); return; }
-      try{ await arka.tesekkurDegistir(id, !!tb.dataset.benim); await tDurum(); }catch(e){ bildirimGoster(hataMesaji(e)); }
+      try{ await arka.tesekkurDegistir(id, !!tb.dataset.benim, kok); await tDurum(); }catch(e){ bildirimGoster(hataMesaji(e)); }
     };
     // yorum formu
     const formAlani = document.getElementById('tpYorumFormAlani');
@@ -796,7 +1043,7 @@ const Topluluk = (()=>{
         const metin = t.value.trim();
         if(metin.length < 2){ bildirimGoster('Yorum çok kısa.'); return; }
         const btn = f.querySelector('button[type="submit"]'); btn.disabled = true;
-        try{ await arka.yorumEkle(id, metin); t.value = ''; t.oninput(); bildirimGoster(ayarlar.yorumOnayi ? 'Yorumunuz alındı, onaylandıktan sonra yayınlanacak.' : 'Yorumunuz yayınlandı.'); }
+        try{ await arka.yorumEkle(id, metin, kok); t.value = ''; t.oninput(); bildirimGoster(ayarlar.yorumOnayi ? 'Yorumunuz alındı, onaylandıktan sonra yayınlanacak.' : 'Yorumunuz yayınlandı.'); }
         catch(err){ bildirimGoster(hataMesaji(err)); }
         finally{ btn.disabled = false; }
       };
@@ -804,6 +1051,7 @@ const Topluluk = (()=>{
     // yorum listesi (canlı)
     const liste = document.getElementById('tpYorumListe');
     dinleyiciler.push(arka.yorumlariDinle(id, yorumlar=>{
+      if(!document.body.contains(liste)) return;
       const yayinda = yorumlar.filter(c=>c.durum==='yayinda').length;
       const ys = document.getElementById('tpYorumSayi'); if(ys) ys.textContent = yayinda ? `(${yayinda})` : '';
       if(!yorumlar.length){ liste.innerHTML = `<div class="tp-bos">Henüz yorum yok. İlk yorumu siz yazın.</div>`; return; }
@@ -811,12 +1059,12 @@ const Topluluk = (()=>{
         const benim = kullanici && c.uid===kullanici.uid;
         const durumRozet = c.durum==='bekliyor' ? '<span class="tp-rozet tp-rozet-bekliyor">Onay bekliyor</span>' : c.durum==='gizli' ? '<span class="tp-rozet tp-rozet-gizli">Gizlendi</span>' : '';
         const aksiyon = [];
-        if(yonetici){
+        if(yetkili()){
           if(c.durum!=='yayinda') aksiyon.push(`<button class="tp-link" data-durum="yayinda" data-id="${esc(c.id)}">Onayla</button>`);
           if(c.durum!=='gizli') aksiyon.push(`<button class="tp-link" data-durum="gizli" data-id="${esc(c.id)}">Gizle</button>`);
         }
-        if(yonetici || benim) aksiyon.push(`<button class="tp-link tp-tehlike" data-sil="${esc(c.id)}">Sil</button>`);
-        if(kullanici && !benim && !yonetici) aksiyon.push(`<button class="tp-link" data-bildir="${esc(c.id)}">Bildir</button>`);
+        if(yetkili() || benim) aksiyon.push(`<button class="tp-link tp-tehlike" data-sil="${esc(c.id)}">Sil</button>`);
+        if(kullanici && !benim && !yetkili()) aksiyon.push(`<button class="tp-link" data-bildir="${esc(c.id)}">Bildir</button>`);
         return `<div class="tp-yorum${c.durum!=='yayinda'?' tp-yorum-soluk':''}" id="yorum-${esc(c.id)}">
           <span class="tp-avatar" aria-hidden="true">${basHarf(c.isim)}</span>
           <div class="tp-yorum-sag">
@@ -826,17 +1074,150 @@ const Topluluk = (()=>{
           </div>
         </div>`;
       }).join('');
-      liste.querySelectorAll('[data-durum]').forEach(b=> b.onclick = async ()=>{ try{ await arka.yorumDurum(id, b.dataset.id, b.dataset.durum); }catch(e){ bildirimGoster(hataMesaji(e)); } });
+      liste.querySelectorAll('[data-durum]').forEach(b=> b.onclick = async ()=>{ try{ await arka.yorumDurum(id, b.dataset.id, b.dataset.durum, kok); }catch(e){ bildirimGoster(hataMesaji(e)); } });
       liste.querySelectorAll('[data-sil]').forEach(b=> b.onclick = async ()=>{
         if(!confirm('Bu yorum silinsin mi?')) return;
-        try{ await arka.yorumSil(id, b.dataset.sil); bildirimGoster('Yorum silindi.'); }catch(e){ bildirimGoster(hataMesaji(e)); }
+        try{ await arka.yorumSil(id, b.dataset.sil, kok); bildirimGoster('Yorum silindi.'); }catch(e){ bildirimGoster(hataMesaji(e)); }
       });
       liste.querySelectorAll('[data-bildir]').forEach(b=> b.onclick = async ()=>{
         const neden = prompt('Bu yorumu neden uygunsuz buluyorsunuz? (isteğe bağlı)');
         if(neden===null) return;
-        try{ await arka.yorumBildir(id, b.dataset.bildir, neden); bildirimGoster('Bildiriminiz yönetime iletildi. Teşekkür ederiz.'); }catch(e){ bildirimGoster(hataMesaji(e)); }
+        try{ await arka.yorumBildir(id, b.dataset.bildir, neden, kok); bildirimGoster('Bildiriminiz yönetime iletildi. Teşekkür ederiz.'); }catch(e){ bildirimGoster(hataMesaji(e)); }
       });
-    }, ()=>{ liste.innerHTML = `<div class="tp-bos">Yorumlar yüklenemedi.</div>`; }));
+    }, ()=>{ liste.innerHTML = `<div class="tp-bos">Yorumlar yüklenemedi.</div>`; }, kok));
+  }
+
+  /* ---------------- RESİMLER (yönetici paylaşır, üyeler yorum yazar) ---------------- */
+  // Resmi tarayıcıda küçültür ve sıkıştırır; veritabanına sığması için en fazla ~700 KB.
+  function resmiOku(dosya){
+    return new Promise((coz, red)=>{
+      const okuyucu = new FileReader();
+      okuyucu.onload = ()=>{ const im = new Image(); im.onload = ()=> coz(im); im.onerror = ()=> red(new Error('Resim açılamadı. JPG, PNG veya WEBP bir dosya seçin.')); im.src = okuyucu.result; };
+      okuyucu.onerror = ()=> red(new Error('Dosya okunamadı.'));
+      okuyucu.readAsDataURL(dosya);
+    });
+  }
+  function resmiSikistir(im, enUzunKenar, kalite, sinir){
+    let kenar = enUzunKenar, q = kalite, sonuc = null;
+    for(let deneme=0; deneme<12; deneme++){
+      const oran = Math.min(1, kenar / Math.max(im.naturalWidth, im.naturalHeight));
+      const en = Math.max(1, Math.round(im.naturalWidth*oran)), boy = Math.max(1, Math.round(im.naturalHeight*oran));
+      const c = document.createElement('canvas'); c.width = en; c.height = boy;
+      const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0,0,en,boy); g.drawImage(im, 0, 0, en, boy);
+      let veri = c.toDataURL('image/webp', q);
+      if(!veri.startsWith('data:image/webp')) veri = c.toDataURL('image/jpeg', q);   // eski Safari WEBP üretemez
+      sonuc = {veri, en, boy};
+      if(veri.length <= sinir) return sonuc;
+      if(q > 0.55) q -= 0.08; else kenar = Math.round(kenar*0.85);
+    }
+    return sonuc;
+  }
+  function resimFormuHtml(r){
+    return `<form class="tp-form tp-resim-form" id="tpResimForm">
+      ${r ? '' : `<div class="form-field"><label for="tpResimDosya">Resim</label>
+        <input type="file" id="tpResimDosya" accept="image/*" required>
+        <div class="tp-resim-onizleme" id="tpResimOnizleme" hidden></div>
+        <span class="tp-kucuk">Resim yüklemeden önce otomatik olarak küçültülür (en fazla 1600 piksel).</span></div>`}
+      <div class="form-field"><label for="tpResimBaslik">Başlık</label><input id="tpResimBaslik" maxlength="160" required value="${esc(r?r.baslik:'')}"></div>
+      <div class="form-field"><label for="tpResimAciklama">Açıklama <span style="font-weight:400;">(isteğe bağlı)</span></label><textarea id="tpResimAciklama" rows="4" maxlength="3000" placeholder="Paragrafları boş satırla ayırın.">${esc(r?r.aciklama||'':'')}</textarea></div>
+      <div class="tp-satir"><button type="submit" class="tp-btn tp-btn-ana">${r?'Değişiklikleri kaydet':'Paylaş'}</button><button type="button" class="tp-btn" data-tp="vazgec">Vazgeç</button><span class="tp-kucuk" id="tpResimDurum"></span></div>
+    </form>`;
+  }
+  function resimFormuBagla(r, bitince){
+    const f = document.getElementById('tpResimForm');
+    f.querySelector('[data-tp="vazgec"]').onclick = bitince;
+    let hazir = null;   // {tam, kucuk, en, boy}
+    const dosyaGir = f.querySelector('#tpResimDosya');
+    const durum = f.querySelector('#tpResimDurum');
+    if(dosyaGir) dosyaGir.onchange = async ()=>{
+      hazir = null;
+      const dosya = dosyaGir.files && dosyaGir.files[0]; if(!dosya) return;
+      if(dosya.size > 25*1024*1024){ bildirimGoster('Dosya çok büyük (en fazla 25 MB).'); dosyaGir.value=''; return; }
+      durum.textContent = 'Resim hazırlanıyor…';
+      try{
+        const im = await resmiOku(dosya);
+        const tam = resmiSikistir(im, 1600, 0.82, 700000);
+        const kucuk = resmiSikistir(im, 480, 0.7, 90000);
+        hazir = {tam:tam.veri, kucuk:kucuk.veri, en:tam.en, boy:tam.boy};
+        const on = f.querySelector('#tpResimOnizleme'); on.hidden = false;
+        on.innerHTML = `<img src="${tam.veri}" alt="Önizleme"><span class="tp-kucuk">${tam.en}×${tam.boy} piksel · ${Math.round(tam.veri.length*0.75/1024)} KB</span>`;
+        const bas = f.querySelector('#tpResimBaslik');
+        if(!bas.value) bas.value = dosya.name.replace(/\.[a-z0-9]+$/i,'').replace(/[_-]+/g,' ').slice(0,160);
+        durum.textContent = '';
+      }catch(e){ durum.textContent = ''; bildirimGoster(e.message || 'Resim hazırlanamadı.'); dosyaGir.value=''; }
+    };
+    f.onsubmit = async (e)=>{
+      e.preventDefault();
+      const baslik = f.querySelector('#tpResimBaslik').value.trim();
+      const aciklama = f.querySelector('#tpResimAciklama').value.trim();
+      if(!baslik){ bildirimGoster('Başlık boş olamaz.'); return; }
+      const btn = f.querySelector('button[type="submit"]'); btn.disabled = true;
+      try{
+        if(r){ await arka.resimGuncelle(r.id, {baslik, aciklama}); bildirimGoster('Resim bilgileri güncellendi.'); bitince(); }
+        else {
+          if(!hazir){ bildirimGoster('Lütfen bir resim seçin.'); btn.disabled = false; return; }
+          durum.textContent = 'Yükleniyor…';
+          const id = await arka.resimEkle({baslik, aciklama, ...hazir});
+          bildirimGoster('Resim paylaşıldı.');
+          renderYazi(id, false, 'resimler');
+        }
+      }catch(err){ durum.textContent = ''; bildirimGoster(err && err.message && !err.code ? err.message : hataMesaji(err)); }
+      finally{ btn.disabled = false; }
+    };
+  }
+  async function renderResimler(yenidenCizim){
+    setRoute('resimler');
+    gorunum = {tur:'resimler'}; temizle();
+    if(!(await hazirMi())) return;
+    if(activeSection!=='yazilar' || !gorunum || gorunum.tur!=='resimler') return;
+    const yonetici = kullanici && kullanici.yonetici;
+    icerik().innerHTML = `
+      <div class="crumb"><b>Topluluk</b><span class="sep">›</span>Resimler</div>
+      ${sekmelerHtml('resimler')}
+      <div class="tp-giris-kart">
+        <span class="eyebrow">Resimler</span>
+        <h2>Paylaşılan resimler</h2>
+        <p>Site yönetiminin paylaştığı resimlere üye olarak yorum yazabilir ve «Allah razı olsun» diyerek karşılık verebilirsiniz.</p>
+      </div>
+      ${oturumCubuguHtml()}
+      ${yonetici ? `<div class="tp-yonetim"><div class="tp-yonetim-bas"><b>Yönetim</b><button class="tp-btn tp-btn-ana" data-tp="yeni-resim">+ Yeni resim</button></div><div id="tpYeniResimAlani"></div></div>` : ''}
+      <div id="tpResimListesi" class="tp-resim-izgara"><div class="tp-bos">Resimler yükleniyor…</div></div>
+      ${footerHtml()}`;
+    oturumCubuguBagla(); sekmeleriBagla();
+    if(!yenidenCizim) window.scrollTo({top:0});
+    if(yonetici){
+      const alan = document.getElementById('tpYeniResimAlani');
+      document.querySelector('[data-tp="yeni-resim"]').onclick = ()=>{ alan.innerHTML = resimFormuHtml(null); resimFormuBagla(null, ()=>{ alan.innerHTML=''; }); };
+    }
+    const kutu = document.getElementById('tpResimListesi');
+    const sayaclar = {};
+    dinleyiciler.push(arka.resimleriDinle(resimler=>{
+      if(!document.body.contains(kutu)) return;
+      if(!resimler.length){ kutu.innerHTML = `<div class="tp-bos">Henüz resim paylaşılmadı.</div>`; return; }
+      kutu.innerHTML = resimler.map(r=>`
+        <button type="button" class="tp-resim-kart" data-id="${esc(r.id)}">
+          <span class="tp-resim-kucuk"><img src="${esc(r.kucuk)}" alt="" loading="lazy" decoding="async"></span>
+          <span class="tp-resim-bilgi"><span class="tp-resim-baslik">${esc(r.baslik)}</span>
+            <span class="tp-kucuk">${esc(tarihYaz(r.tarih))} <span data-rsayi="${esc(r.id)}">${sayaclar[r.id] ? '· '+sayaclar[r.id]+' yorum' : ''}</span></span></span>
+        </button>`).join('');
+      kutu.querySelectorAll('.tp-resim-kart').forEach(k=> k.onclick = ()=> renderYazi(k.dataset.id, false, 'resimler'));
+      resimler.forEach(async r=>{
+        if(sayaclar[r.id]==null){ const n = await arka.yorumSayisi(r.id, 'resimler'); if(n==null) return; sayaclar[r.id] = n; }
+        const e = kutu.querySelector(`[data-rsayi="${CSS.escape(r.id)}"]`); if(e) e.textContent = sayaclar[r.id] ? '· '+sayaclar[r.id]+' yorum' : '';
+      });
+    }, ()=>{ kutu.innerHTML = `<div class="tp-bos">Resimler yüklenemedi. Bağlantınızı kontrol edin.</div>`; }));
+  }
+  // Ana sayfa: son paylaşılan resim kartı
+  async function sonResimKartiDoldur(yer){
+    if(!yer || !acikMi()) return;
+    try{
+      await hazirla();
+      const r = await arka.sonResim();
+      if(!r || !document.body.contains(yer)) return;
+      yer.innerHTML = `<div class="ana-kart tp-son-resim" data-resim="${esc(r.id)}"><div class="ana-kart-baslik">Son Resim · ${esc(tarihYaz(r.tarih))}</div>
+        <img src="${esc(r.kucuk)}" alt="" loading="lazy"><div class="ana-kart-isim">${esc(r.baslik)}</div></div>`;
+      yer.querySelector('.ana-kart').onclick = ()=>{ activeSection='yazilar'; buildTopnav(); renderYazi(r.id, false, 'resimler'); };
+    }catch(e){}
   }
 
   function kapaliSayfa(){
@@ -858,13 +1239,13 @@ const Topluluk = (()=>{
 
   /* ---------------- TOPLULUK SEKMELERİ ---------------- */
   function sekmelerHtml(aktif){
-    const s = [['yazilar','Yazılar'],['sohbet','Sohbet Odaları'],['profil','Profilim']];
+    const s = [['yazilar','Yazılar'],['resimler','Resimler'],['sohbet','Sohbet Odaları'],['profil','Profilim']];
     return `<div class="evrad-sekmeler" role="tablist" aria-label="Topluluk">${s.map(([id,ad])=>`<button type="button" role="tab" class="evrad-sekme${aktif===id?' aktif':''}" aria-selected="${aktif===id}" data-tp-sekme="${id}">${ad}</button>`).join('')}</div>`;
   }
   function sekmeleriBagla(){
     icerik().querySelectorAll('[data-tp-sekme]').forEach(b=> b.onclick = ()=>{
       const id = b.dataset.tpSekme;
-      if(id==='yazilar') renderListe(); else if(id==='sohbet') renderSohbetListe(); else renderProfil();
+      if(id==='yazilar') renderListe(); else if(id==='resimler') renderResimler(); else if(id==='sohbet') renderSohbetListe(); else renderProfil();
     });
   }
   function saatYaz(t){
@@ -977,7 +1358,7 @@ const Topluluk = (()=>{
       let oncekiGun = '';
       kutu.innerHTML = mesajlar.map(m=>{
         const benim = kullanici && m.uid===kullanici.uid;
-        const yonetici = kullanici && kullanici.yonetici;
+        const yonetici = yetkili();
         const gun = m.tarih ? new Date(m.tarih).toDateString() : '';
         const ayrac = gun && gun!==oncekiGun ? `<div class="sohbet-gun"><span>${esc(tarihYaz(m.tarih)==='az önce' || new Date(m.tarih).toDateString()===new Date().toDateString() ? 'Bugün' : tamTarih(m.tarih).split(',')[0])}</span></div>` : '';
         oncekiGun = gun || oncekiGun;
@@ -1114,7 +1495,7 @@ const Topluluk = (()=>{
     function kisileriCiz(){
       const kutu = document.getElementById('sesKisiler'); if(!kutu) return;
       const aktifler = kisiler.filter(aktifMi).sort((a,b)=>(a.giris||0)-(b.giris||0));
-      const yonetici = kullanici && kullanici.yonetici;
+      const yonetici = yetkili();
       if(!aktifler.length){ kutu.innerHTML = `<div class="tp-bos">Odada şu an kimse yok. İlk siz katılın.</div>`; return; }
       kutu.innerHTML = aktifler.map(k=>{
         const ben = kullanici && k.uid===kullanici.uid;
@@ -1235,10 +1616,14 @@ const Topluluk = (()=>{
       ${kendi ? `<div class="crumb"><b>Topluluk</b><span class="sep">›</span>Profilim</div>${sekmelerHtml('profil')}` : `<div class="back-bar"><button class="back-btn" id="tpGeri">‹ Geri</button><span class="back-current">${esc(p.isim)}</span></div>`}
       <div class="profil-kart">
         <div class="profil-avatar" aria-hidden="true">${basHarf(p.isim)}</div>
-        <h2>${esc(p.isim)}${kendi && kullanici.yonetici ? ' <span class="tp-rozet tp-rozet-yonetici">Yönetici</span>' : ''}</h2>
+        <h2>${esc(p.isim)}${rolRozeti(kendi ? kullanici : p)}${!kendi && p.engelli ? ' <span class="tp-rozet tp-rozet-gizli">Engelli</span>' : ''}</h2>
         <div class="tp-kucuk profil-meta">${p.sehir ? esc(p.sehir)+' · ' : ''}${p.katilim ? 'Katılım: '+esc(`${new Date(p.katilim).getDate()} ${MILADI_AYLAR[new Date(p.katilim).getMonth()]} ${new Date(p.katilim).getFullYear()}`) : ''}${!kendi && p.sonGorulme ? ' · '+cevrimiciYaz(p.sonGorulme) : ''}</div>
         ${p.hakkinda ? `<p class="profil-hakkinda">${esc(p.hakkinda)}</p>` : (kendi ? '' : '')}
         ${istat}
+        ${!kendi && yetkili() && arka.uyeEngelle && !p.yonetici ? `<div class="tp-satir profil-yetki">
+          ${kullanici.yonetici && arka.rolDegistir ? `<button class="tp-btn" data-tp="rol">${p.moderator ? 'Moderatörlükten al' : 'Moderatör yap'}</button>` : ''}
+          ${kullanici.yonetici || !p.moderator ? `<button class="tp-btn${p.engelli ? '' : ' tp-tehlike-btn'}" data-tp="engel">${p.engelli ? 'Engeli kaldır' : 'Üyeyi engelle'}</button>` : ''}
+        </div>` : ''}
       </div>
       ${kendi ? `<form class="tp-form profil-form" id="tpProfilForm">
           <h3>Profilimi düzenle</h3>
@@ -1265,6 +1650,18 @@ const Topluluk = (()=>{
       };
     } else {
       document.getElementById('tpGeri').onclick = ()=> history.length > 1 ? history.back() : renderSohbetListe();
+      const rb = icerik().querySelector('[data-tp="rol"]');
+      if(rb) rb.onclick = async ()=>{
+        const yeni = !p.moderator;
+        if(!confirm(yeni ? `${p.isim} moderatör yapılsın mı? Şikâyetleri inceleyip yorum ve mesajları kaldırabilecek, üyeleri engelleyebilecek.` : `${p.isim} moderatörlükten alınsın mı?`)) return;
+        try{ await arka.rolDegistir(hedefUid, yeni); bildirimGoster(yeni ? 'Üye moderatör yapıldı.' : 'Moderatörlük kaldırıldı.'); renderProfil(hedefUid, true); }catch(e){ bildirimGoster(hataMesaji(e)); }
+      };
+      const eb = icerik().querySelector('[data-tp="engel"]');
+      if(eb) eb.onclick = async ()=>{
+        const yeni = !p.engelli;
+        if(yeni && !confirm(`${p.isim} engellensin mi? Giriş yapamaz, yorum ve mesaj yazamaz.`)) return;
+        try{ await arka.uyeEngelle(hedefUid, yeni); bildirimGoster(yeni ? 'Üye engellendi.' : 'Engel kaldırıldı.'); renderProfil(hedefUid, true); }catch(e){ bildirimGoster(hataMesaji(e)); }
+      };
     }
   }
 
@@ -1289,6 +1686,6 @@ const Topluluk = (()=>{
     }catch(e){}
   }
 
-  return { acikMi, renderListe, renderYazi: (id)=>renderYazi(id), sonYaziKartiDoldur, temizle,
+  return { robot:{ yukle:robotYukle, cevap:robotCevabi, sifirla:robotSifirla }, iletisimGonder: async (o)=>{ await hazirla(); if(!arka || !arka.iletisimGonder) throw {code:'yok'}; return arka.iletisimGonder(o); }, acikMi, renderListe, renderYazi: (id)=>renderYazi(id), renderResimler: ()=>renderResimler(), renderResim: (id)=>renderYazi(id, false, 'resimler'), sonResimKartiDoldur, sonYaziKartiDoldur, temizle,
     renderSohbetListe: ()=>renderSohbetListe(), renderOda: (id)=>renderOda(id), renderProfil: (uid)=>renderProfil(uid), sohbetKartiDoldur };
 })();

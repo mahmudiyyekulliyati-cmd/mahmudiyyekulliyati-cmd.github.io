@@ -67,7 +67,46 @@ const Zikirmatik = (()=>{
   const adim = ()=> zikir().adimlar[Math.min(d.adim, zikir().adimlar.length-1)];
   const hedef = ()=> d.id==='serbest' ? (Number(d.serbestHedef)||0) : adim().hedef;
   const sayiYaz = (n)=> Number(n).toLocaleString('tr-TR');
-  const titret = (p)=>{ if(!d.titresim) return; try{ if(navigator.vibrate) navigator.vibrate(p); }catch(_){} };
+  const titret = (p)=>{ if(d.titresim) titresimVer(p); };
+
+  /* Zikir defteri: her zikir türü için günlük sayı, tamamlanan tur ve toplam (sadece bu cihazda).
+     em_zikir_defter = { gun:{'2026-11-30':{istigfar:100,…}}, tur:{'2026-11-30':{tesbihat:2}}, toplam:{istigfar:8300}, turToplam:{tesbihat:412} } */
+  let defter = null;
+  function defterYukle(){
+    if(defter) return defter;
+    defter = Object.assign({gun:{}, tur:{}, toplam:{}, turToplam:{}}, jsonOku('em_zikir_defter', {}));
+    // Türlere ayrılmadan önce tutulan toplam «önceki kayıtlar» olarak saklanır
+    if(defter.onceki===undefined){ defter.onceki = Number(yukle().toplam)||0; defterKaydet(); }
+    return defter;
+  }
+  function defterKaydet(){
+    // 400 günden eski günlük ayrıntılar silinir; toplamlar kalır
+    const gunler = Object.keys(defter.gun).sort();
+    if(gunler.length > 400) gunler.slice(0, gunler.length-400).forEach(g=>{ delete defter.gun[g]; delete defter.tur[g]; });
+    jsonYaz('em_zikir_defter', defter);
+  }
+  const bugunAnahtari = ()=> tarihAnahtari(new Date());
+  function defterEkle(id, turTamam){
+    const df = defterYukle(), g = bugunAnahtari();
+    (df.gun[g] = df.gun[g] || {})[id] = (df.gun[g][id]||0) + 1;
+    df.toplam[id] = (df.toplam[id]||0) + 1;
+    if(turTamam){ (df.tur[g] = df.tur[g] || {})[id] = (df.tur[g][id]||0) + 1; df.turToplam[id] = (df.turToplam[id]||0) + 1; }
+    defterKaydet();
+  }
+  const gunSayisi = (id, g)=> ((defterYukle().gun[g]||{})[id]) || 0;
+  const gunToplami = (g)=> Object.values(defterYukle().gun[g]||{}).reduce((a,b)=>a+b, 0);
+  function sonGunler(n){
+    const l = []; const t = new Date();
+    for(let i=n-1;i>=0;i--){ const x = new Date(t.getFullYear(), t.getMonth(), t.getDate()-i); l.push(x); }
+    return l;
+  }
+  function zikirSerisi(){
+    const t = new Date(); let n = 0;
+    // Bugün henüz zikir çekilmediyse seri dünden sayılır
+    let i = gunToplami(tarihAnahtari(t)) ? 0 : 1;
+    for(;; i++){ const x = new Date(t.getFullYear(), t.getMonth(), t.getDate()-i); if(gunToplami(tarihAnahtari(x))) n++; else break; if(n>3650) break; }
+    return n;
+  }
 
   function ciz(){
     const o = document.getElementById('zkPencere'); if(!o) return;
@@ -81,8 +120,12 @@ const Zikirmatik = (()=>{
     const oran = h ? Math.min(1, d.sayi/h) : (d.sayi % 100)/100;
     o.querySelector('.zk-halka-on').style.strokeDashoffset = String(CEVRE*(1-oran));
     o.querySelector('.zk-daire').classList.toggle('tamam', !!h && d.sayi>=h);
-    o.querySelector('.zk-toplam').textContent = `Bugüne kadar toplam ${sayiYaz(d.toplam)} zikir`;
+    const g = bugunAnahtari(), df = defterYukle();
+    const bugun = gunSayisi(d.id, g), toplam = df.toplam[d.id] || 0, tur = (df.tur[g]||{})[d.id] || 0;
+    o.querySelector('.zk-ozet').innerHTML = `<span class="zk-ozet-ad">${escapeHtml(z.ad)}</span>
+      <span class="zk-ozet-sayilar"><span><b>${sayiYaz(bugun)}</b> bugün</span>${z.adimlar.length>1 || (hedef() && d.id!=='serbest') ? `<span><b>${sayiYaz(tur)}</b> tur</span>` : ''}<span><b>${sayiYaz(toplam)}</b> toplam</span></span>`;
     o.querySelector('[data-zk="titresim"]').textContent = d.titresim ? 'Titreşim: açık' : 'Titreşim: kapalı';
+    const anahtar = o.querySelector('.zk-daire .haptik-anahtar'); if(anahtar) anahtar.disabled = !d.titresim;
     const hg = o.querySelector('.zk-serbest-hedef'); hg.hidden = d.id!=='serbest';
     const hi = o.querySelector('#zkHedefGir'); if(document.activeElement!==hi) hi.value = d.serbestHedef || '';
   }
@@ -95,6 +138,8 @@ const Zikirmatik = (()=>{
     }
     d.sayi++; d.toplam++;
     const yeniH = hedef();
+    const turBitti = !!yeniH && d.sayi === yeniH && d.adim >= z.adimlar.length-1;
+    defterEkle(d.id, turBitti);
     if(yeniH && d.sayi === yeniH){
       titret([70,50,70,50,120]);
       const sonAdim = d.adim >= z.adimlar.length-1;
@@ -115,19 +160,20 @@ const Zikirmatik = (()=>{
       <div class="zk-bas"><h3 id="zkBaslik">Zikirmatik</h3><button type="button" class="modal-close" data-zk="kapat" aria-label="Kapat">✕</button></div>
       <div class="zk-secimler" role="group" aria-label="Zikir seçimi">${ZIKIRLER.map(z=>`<button type="button" class="zk-cip" data-zk-sec="${z.id}">${z.ad}</button>`).join('')}</div>
       <div class="zk-zikir"><div class="zk-ar" dir="rtl"></div><div class="zk-ad"></div></div>
-      <button type="button" class="zk-daire" aria-label="Zikri say (boşluk tuşu da sayar)">
+      <div role="button" tabindex="0" class="zk-daire" aria-label="Zikri say (boşluk tuşu da sayar)">${HAPTIK_KATMAN}
         <svg class="zk-halka" viewBox="0 0 200 200" aria-hidden="true">
           <circle class="zk-halka-arka" cx="100" cy="100" r="88"/>
           <circle class="zk-halka-on" cx="100" cy="100" r="88" style="stroke-dasharray:${CEVRE};stroke-dashoffset:${CEVRE}"/>
         </svg>
         <span class="zk-ic"><span class="zk-sayi">0</span><span class="zk-hedef"></span><span class="zk-dokun">dokunun</span></span>
-      </button>
+      </div>
       <div class="zk-serbest-hedef" hidden><label for="zkHedefGir">Hedef sayı</label><input id="zkHedefGir" type="number" min="0" max="100000" inputmode="numeric" placeholder="ör. 1000"></div>
       <div class="zk-alt">
         <button type="button" class="tp-btn" data-zk="sifirla">Sıfırla</button>
         <button type="button" class="tp-btn" data-zk="titresim"></button>
       </div>
-      <div class="zk-toplam tp-kucuk"></div>
+      <div class="zk-ozet" aria-live="polite"></div>
+      <button type="button" class="zk-defter-ac" data-zk="defter"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 3.5h9.5A2.5 2.5 0 0 1 16 6v10.5H6.5A2.5 2.5 0 0 1 4 14V3.5Z" stroke="currentColor" stroke-width="1.5"/><path d="M4 14a2.5 2.5 0 0 1 2.5-2.5H16M7.5 7h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Zikir defterim</button>
     </div>`;
     document.body.appendChild(o);
     o.addEventListener('click', e=>{
@@ -138,19 +184,76 @@ const Zikirmatik = (()=>{
       if(b){
         if(b.dataset.zk==='kapat') kapat();
         else if(b.dataset.zk==='sifirla'){ d.adim = 0; d.sayi = 0; kaydet(); ciz(); }
-        else if(b.dataset.zk==='titresim'){ d.titresim = !d.titresim; kaydet(); ciz(); }
+        else if(b.dataset.zk==='titresim'){ d.titresim = !d.titresim; kaydet(); ciz(); if(d.titresim) titresimVer(40); }
+        else if(b.dataset.zk==='defter') defterAc();
+        else if(b.dataset.zk==='defter-kapat') defterKapat();
         return;
       }
+      if(haptikTiklamasiMi(e)) return;   // dokunsal anahtarın yapay tıklaması sayılmaz
       if(e.target.closest('.zk-daire')) say();
     });
     o.querySelector('#zkHedefGir').oninput = (e)=>{ d.serbestHedef = Math.max(0, Math.min(100000, parseInt(e.target.value,10)||0)); kaydet(); ciz(); };
     o.addEventListener('keydown', e=>{
-      if(e.key==='Escape'){ kapat(); return; }
+      if(e.key==='Escape'){ if(o.querySelector('.zk-pencere.defter-acik')) defterKapat(); else kapat(); return; }
+      if(o.querySelector('.zk-pencere.defter-acik')) return;
       if((e.key===' ' || e.key==='Enter') && !e.target.matches('input, .zk-cip, [data-zk]')){ e.preventDefault(); say(); }
     });
     document.body.classList.add('zk-acik');
     ciz();
     o.querySelector('.zk-daire').focus();
+  }
+  const GUN_KISA = ['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+  function defterHtml(){
+    const df = defterYukle(), g = bugunAnahtari();
+    const gunler = sonGunler(7), anahtarlar = gunler.map(tarihAnahtari);
+    const bugunTop = gunToplami(g);
+    const haftaTop = anahtarlar.reduce((a,k)=> a + gunToplami(k), 0);
+    const seri = zikirSerisi();
+    const kartlar = ZIKIRLER.filter(z=> (df.toplam[z.id]||0) > 0).sort((a,b)=> (df.toplam[b.id]||0) - (df.toplam[a.id]||0));
+    const satir = (z)=>{
+      const hafta = anahtarlar.map(k=> gunSayisi(z.id, k));
+      const enCok = Math.max(1, ...hafta);
+      const bugun = gunSayisi(z.id, g), turBugun = (df.tur[g]||{})[z.id] || 0, turTop = df.turToplam[z.id] || 0;
+      const turlu = z.adimlar.length>1 || z.id!=='serbest';
+      return `<div class="zk-defter-kart${z.id===d.id?' secili':''}">
+        <div class="zk-defter-ust"><span class="zk-defter-ad">${escapeHtml(z.ad)}</span><span class="zk-defter-toplam">${sayiYaz(df.toplam[z.id]||0)}<small> toplam</small></span></div>
+        <div class="zk-defter-govde">
+          <div class="zk-defter-bugun"><b>${sayiYaz(bugun)}</b><span>bugün</span>${turlu && turBugun ? `<em>${sayiYaz(turBugun)} tur tamamlandı</em>` : ''}</div>
+          <div class="zk-cubuklar" role="img" aria-label="Son 7 gün: ${hafta.map((n,i)=> GUN_KISA[gunler[i].getDay()]+' '+n).join(', ')}">
+            ${hafta.map((n,i)=>`<span class="zk-cubuk${i===6?' bugun':''}" title="${GUN_KISA[gunler[i].getDay()]} · ${sayiYaz(n)}"><i style="height:${n ? Math.max(8, Math.round(n/enCok*100)) : 0}%"></i><small>${i===6 ? 'Bugün' : GUN_KISA[gunler[i].getDay()]}</small></span>`).join('')}
+          </div>
+        </div>
+        ${turlu && turTop ? `<div class="zk-defter-alt">Bugüne kadar ${sayiYaz(turTop)} tur tamamlandı</div>` : ''}
+      </div>`;
+    };
+    return `<div class="zk-defter">
+      <div class="zk-bas"><button type="button" class="zk-geri" data-zk="defter-kapat" aria-label="Zikirmatik'e dön">‹</button><h3 id="zkBaslik">Zikir defterim</h3><button type="button" class="modal-close" data-zk="kapat" aria-label="Kapat">✕</button></div>
+      <div class="zk-defter-ozet">
+        <div><b>${sayiYaz(bugunTop)}</b><span>bugün</span></div>
+        <div><b>${sayiYaz(haftaTop)}</b><span>son 7 gün</span></div>
+        <div class="${seri>=3?'ates':''}"><b>${sayiYaz(seri)}</b><span>${seri===1?'gün':'gün'} aralıksız</span></div>
+      </div>
+      ${kartlar.length ? kartlar.map(satir).join('') : `<div class="zk-defter-bos">Henüz kayıt yok. Zikirmatik'te çektiğiniz her zikir, türüne göre burada gün gün tutulur.</div>`}
+      ${df.onceki ? `<div class="zk-defter-alt zk-defter-onceki">Zikir türleri ayrı tutulmadan önceki kayıtlar: ${sayiYaz(df.onceki)}</div>` : ''}
+      <p class="zk-defter-not">Defteriniz yalnızca bu cihazda tutulur, kimseyle paylaşılmaz.</p>
+    </div>`;
+  }
+  function defterAc(){
+    const o = document.getElementById('zkPencere'); if(!o) return;
+    const p = o.querySelector('.zk-pencere');
+    p.classList.add('defter-acik');
+    let k = p.querySelector('.zk-defter-kutu');
+    if(!k){ k = document.createElement('div'); k.className = 'zk-defter-kutu'; p.appendChild(k); }
+    k.innerHTML = defterHtml();
+    p.scrollTop = 0;
+    const geri = k.querySelector('.zk-geri'); if(geri) geri.focus();
+  }
+  function defterKapat(){
+    const o = document.getElementById('zkPencere'); if(!o) return;
+    const p = o.querySelector('.zk-pencere');
+    p.classList.remove('defter-acik');
+    const k = p.querySelector('.zk-defter-kutu'); if(k) k.remove();
+    ciz(); const dr = o.querySelector('.zk-daire'); if(dr) dr.focus();
   }
   function kapat(){ const o = document.getElementById('zkPencere'); if(o) o.remove(); document.body.classList.remove('zk-acik'); }
   return { ac, kapat };

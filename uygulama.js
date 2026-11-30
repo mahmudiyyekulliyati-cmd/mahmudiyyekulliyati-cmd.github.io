@@ -10,7 +10,7 @@ const Uygulama = (()=>{
   window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); istem = e; dugmeleriGuncelle(); });
   window.addEventListener('appinstalled', ()=>{ istem = null; bildirimGoster('Uygulama cihazınıza yüklendi.'); dugmeleriGuncelle(); });
 
-  const yukluMu = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const yukluMu = ()=> !!window.UYGULAMA_ICI || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   function platform(){
     const ua = navigator.userAgent || '';
     if(/iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
