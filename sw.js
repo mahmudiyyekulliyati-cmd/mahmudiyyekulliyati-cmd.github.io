@@ -5,15 +5,17 @@
    - Diğer dosyalar da önce internetten (4 sn) alınır; yoksa kayıtlı hâl açılır.
    - Kitap sayfası görselleri açıldıkça kaydedilir ve sürüm değişse de silinmez.
    - Firebase kütüphanesi ve Google yazı tipleri ilk kullanımda kaydedilir. */
-const SURUM = 'em-v43';
+const SURUM = 'em-v44';
 const ONBELLEK = SURUM;
 const GORSEL_ONBELLEK = 'em-kaynak-gorselleri';
 const DIS_ONBELLEK = 'em-dis-kaynaklar';
 const TEMEL = [
   './',
   'index.html',
+  'data/vird-ozet.js',
   'data/master-data.js',
   'data/kuran-liste.js',
+  'sayfa-bilgi.js',
   'data/quran-data.js',
   'sesli-oda.js',
   'topluluk.js',

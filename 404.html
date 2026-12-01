@@ -16,12 +16,12 @@
 <meta property="og:title" content="Evrâd-ı Mahmûdiyye Külliyâtı">
 <meta property="og:description" content="Günlük, haftalık ve aylık virdler; muhtelif duâ ve zikirler. Arapça metin, Türkçe okunuş ve kaynaklarıyla.">
 <meta property="og:url" content="https://evradimahmudiyye.com/">
-<meta property="og:image" content="https://evradimahmudiyye.com/assets/icon-512.png">
-<meta property="og:image:width" content="512">
-<meta property="og:image:height" content="512">
-<meta property="og:image:alt" content="Evrâd-ı Mahmûdiyye Külliyâtı logosu">
+<meta property="og:image" content="https://evradimahmudiyye.com/assets/paylasim.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Evrâd-ı Mahmûdiyye Külliyâtı">
 <link rel="canonical" href="https://evradimahmudiyye.com/">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -1104,8 +1104,9 @@ const KAYNAK_SAYFALARI = {"A50":12,"A64":3,"A84":8,"A87":3,"B09":4,"B11":2,"B18"
 /* 1.–4. virdlerin kendi bölüm (giriş) sayfaları */
 const VIRD_KAYNAK_KODU = {v1:"V01", v2:"V02", v3:"V03", v4:"V04"};   // bölüm giriş (kapak) sayfaları; duâ kodlarıyla karışmasın diye V ile başlar
 </script>
-<script src="data/master-data.js"></script>
+<script src="data/vird-ozet.js"></script>
 <script src="data/kuran-liste.js"></script>
+<script src="sayfa-bilgi.js"></script>
 <script src="sesli-oda.js"></script>
 <script src="topluluk.js"></script>
 <script src="okuma-araclari.js"></script>
@@ -1463,11 +1464,23 @@ function yolaGit(yol){
   }catch(e){ location.hash = '#/' + yol; return; }
   sonIslenenRota = rotaAnahtari(); route();
 }
+// Sekme adı, açıklama, paylaşım ve kanonik etiketlerini o sayfaya göre ayarla
+function sayfaEtiketleriniGuncelle(yol){
+  try{
+    const b = sayfaBilgisi(yol), url = 'https://evradimahmudiyye.com/' + yol;
+    document.title = b.baslik;
+    const ayarla = (sec, ozellik, deger)=>{ const e = document.querySelector(sec); if(e) e.setAttribute(ozellik, deger); };
+    ayarla('meta[name="description"]', 'content', b.aciklama);
+    ayarla('meta[property="og:title"]', 'content', b.baslik);
+    ayarla('meta[property="og:description"]', 'content', b.aciklama);
+    ayarla('meta[property="og:url"]', 'content', url);
+    ayarla('link[rel="canonical"]', 'href', url);
+  }catch(e){}
+}
 function setRoute(yol){
   setTimeout(()=>{ if(typeof EkranAcik!=='undefined') EkranAcik.uygula(); }, 0);
   if(typeof KuranDinle!=='undefined') KuranDinle.rotaDegisti(yol);
-  const kanonik = document.querySelector('link[rel="canonical"]');
-  if(kanonik) kanonik.href = 'https://evradimahmudiyye.com/' + yol;
+  sayfaEtiketleriniGuncelle(yol);
   if(aktifYol() === yol && !location.hash){ sonIslenenRota = rotaAnahtari(); return; }
   try{
     const hedef = DOSYA_MODU ? '#/' + yol : '/' + yol;
@@ -2856,6 +2869,31 @@ function renderKuran(){
   document.querySelectorAll('[data-kuran-sekme]').forEach(b=> b.onclick = ()=>{ _kuranSekme = b.dataset.kuranSekme; const y = window.scrollY; renderKuran(); window.scrollTo({top:y}); });
   kuranPaneliBagla(document.getElementById('content'));
 }
+// Büyük veri dosyaları ilk açılışta yüklenmez; gerektiğinde bir kez indirilir.
+function betikYukle(src){
+  return new Promise((ok, ret)=>{
+    const sc = document.createElement('script'); sc.src = src;
+    sc.onload = ok; sc.onerror = ()=>{ sc.remove(); ret(); };
+    document.head.appendChild(sc);
+  });
+}
+// Vird metinleri (4,7 MB): bir vird, kaynakça ya da arama açılınca; ayrıca sayfa boşa çıkınca arka planda
+let _virdYukleme = null;
+function virdVerisiHazir(){ const k = Object.keys(MASTER_DATA)[0]; return !k || !MASTER_DATA[k]._ozet; }
+function virdVerisiYukle(){
+  if(virdVerisiHazir()) return Promise.resolve();
+  return _virdYukleme || (_virdYukleme = betikYukle('data/master-data.js').then(()=>{ if(!virdVerisiHazir()) throw 0; }).catch(e=>{ _virdYukleme = null; throw e; }));
+}
+function virdVerisiniBekle(baslik, devam){
+  const c = document.getElementById('content'), yol = aktifYol();
+  c.innerHTML = `<div class="empty-card" id="virdBekle" aria-busy="true"><div class="glyph">۞</div><h2>${baslik}</h2><p>Yükleniyor…</p></div>`;
+  virdVerisiYukle().then(()=>{ if(aktifYol() === yol) devam(); }, ()=>{
+    const k = document.getElementById('virdBekle'); if(!k || aktifYol() !== yol) return;
+    k.removeAttribute('aria-busy');
+    k.innerHTML = `<div class="glyph">۞</div><h2>${baslik}</h2><p>Metin yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.</p><button type="button" class="tp-link" id="virdTekrar">Tekrar dene</button>`;
+    document.getElementById('virdTekrar').onclick = ()=> virdVerisiniBekle(baslik, devam);
+  });
+}
 // Kur'ân metni (1,3 MB) ilk açılışta yüklenmez; bir sûre ya da cüz açılınca bir kez indirilir.
 let _kuranYukleme = null;
 function kuranMetniHazir(){ return QURAN_DATA.content[1] !== undefined; }
@@ -3356,6 +3394,12 @@ function aramaCipleriniCiz(){
   b.querySelectorAll('[data-bolum]').forEach(c=> c.onclick = ()=>{ AKTIF_ARAMA_BOLUMU = c.dataset.bolum; aramaCipleriniCiz(); runGlobalSearch(document.getElementById('globalSearchInput').value); });
 }
 function runGlobalSearch(qraw){
+  if(!virdVerisiHazir() && (aramaNormal(qraw||'').trim().length >= 2 || AKTIF_NIYET)){
+    const el = document.getElementById('globalSearchResults');
+    if(el) el.innerHTML = '<div class="search-empty">Duâ metinleri yükleniyor…</div>';
+    virdVerisiYukle().then(()=>{ const inp = document.getElementById('globalSearchInput'); runGlobalSearch(inp ? inp.value : qraw); }, ()=>{ if(el) el.innerHTML = '<div class="search-empty">Duâ metinleri yüklenemedi. İnternet bağlantınızı kontrol edin.</div>'; });
+    return;
+  }
   const resultsEl = document.getElementById('globalSearchResults');
   const q = aramaNormal(qraw).trim();
   const niyet = AKTIF_NIYET ? NIYETLER.find(n=>n.id===AKTIF_NIYET) : null;
@@ -3417,7 +3461,7 @@ function toggleGlobalSearch(){
   panel.classList.toggle('open', willOpen);
   btn.classList.toggle('active', willOpen);
   btn.setAttribute('aria-expanded', String(willOpen));
-  if(willOpen){ document.getElementById('globalSearchInput').focus(); }
+  if(willOpen){ document.getElementById('globalSearchInput').focus(); virdVerisiYukle().catch(()=>{}); }
 }
 document.getElementById('globalSearchBtn').onclick = toggleGlobalSearch;
 let _aramaZamanlayici = null;
@@ -3571,6 +3615,7 @@ function kaynakcaKayitlariOlustur(){
 function renderKaynakcaFihrist(){
   kaynakcaVird = null;
   setRoute('kaynakca');
+  if(!virdVerisiHazir()){ virdVerisiniBekle('Kaynakça', ()=> renderKaynakcaFihrist()); return; }
   const kayitlar = kaynakcaKayitlariOlustur();
   let html = `<div class="crumb"><b>Kaynakça</b></div><div class="flow-surface" style="padding:8px 30px;">`;
   kayitlar.forEach(grup=>{
@@ -3828,6 +3873,7 @@ function entryBodyHtml(d, uid){
 function okunduIcerik(oldu){ return `<span class="ok-isaret" aria-hidden="true">✓</span><span class="ok-yazi">${oldu ? 'Bugün okundu' : 'Bugün okudum'}</span>`; }
 function renderVirdContent(item, focusIdx, yenidenCiz){
   setRoute(itemYolu(item) + (focusIdx!==undefined && !isNaN(focusIdx) ? '/'+focusIdx : ''));
+  if(!virdVerisiHazir()){ virdVerisiniBekle(VIRD_TITLES[item.key] || '', ()=> renderVirdContent(item, focusIdx, yenidenCiz)); return; }
   const key = item.key;
   const data = MASTER_DATA[key];
   const sec = FIHRIST.find(s=>s.items.some(i=>i.key===key));
@@ -3940,6 +3986,7 @@ function renderVirdContent(item, focusIdx, yenidenCiz){
 function gotoKaynakcaEntry(kod){
   const yol = 'kaynakca/kod/'+encodeURIComponent(kod);
   setRoute(yol);
+  if(!virdVerisiHazir()){ activeSection = 'kaynakca'; buildTopnav(); virdVerisiniBekle('Kaynakça', ()=> gotoKaynakcaEntry(kod)); return; }
   const onceki = rotaIsleniyor; rotaIsleniyor = true;
   try{ goSection('kaynakca'); setRoute(yol); } finally { rotaIsleniyor = onceki; }
   requestAnimationFrame(()=>{
@@ -3964,6 +4011,7 @@ function kodEtiketleriHtml(codes){
 }
 function renderVirdKaynakca(item){
   setRoute('kaynakca/'+item.no);
+  if(!virdVerisiHazir()){ virdVerisiniBekle('Kaynakça', ()=> renderVirdKaynakca(item)); return; }
   const key = item.key;
   const data = MASTER_DATA[key];
   let html = `
@@ -4089,6 +4137,11 @@ erisilebilirlikUygula();
 
 /* Çevrimdışı kullanım (yalnızca sitede yayındayken; dosyadan açıldığında çalışmaz) */
 try{ VakitBildirim.sesliBaslat(); }catch(e){}
+// Sayfa açıldıktan sonra vird metinlerini arka planda hazırla (açılışı yavaşlatmadan)
+window.addEventListener('load', ()=> setTimeout(()=>{
+  const bosta = window.requestIdleCallback || (f=> setTimeout(f, 1));
+  bosta(()=> virdVerisiYukle().catch(()=>{}));
+}, 2500));
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.UYGULAMA_ICI){
   window.addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
   // Yeni sürüm devreye girince sayfayı bir kez yenile (eski ve yeni dosyalar karışmasın)
