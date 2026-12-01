@@ -5,7 +5,7 @@
    - Diğer dosyalar da önce internetten (4 sn) alınır; yoksa kayıtlı hâl açılır.
    - Kitap sayfası görselleri açıldıkça kaydedilir ve sürüm değişse de silinmez.
    - Firebase kütüphanesi ve Google yazı tipleri ilk kullanımda kaydedilir. */
-const SURUM = 'em-v30';
+const SURUM = 'em-v43';
 const ONBELLEK = SURUM;
 const GORSEL_ONBELLEK = 'em-kaynak-gorselleri';
 const DIS_ONBELLEK = 'em-dis-kaynaklar';
@@ -13,6 +13,7 @@ const TEMEL = [
   './',
   'index.html',
   'data/master-data.js',
+  'data/kuran-liste.js',
   'data/quran-data.js',
   'sesli-oda.js',
   'topluluk.js',
@@ -99,4 +100,29 @@ self.addEventListener('fetch', (e)=>{
     );
   }
   // Firestore, ses kayıtları vb. her zaman internetten gelir.
+});
+
+// Namaz vakti bildirimleri (Web Push): sunucudan gelen bildirimi göster, dokununca siteyi aç
+self.addEventListener('push', (e)=>{
+  let v = {};
+  try{ v = e.data ? e.data.json() : {}; }catch(_){ v = { govde: e.data ? e.data.text() : '' }; }
+  const baslik = v.baslik || 'Evrâd-ı Mahmûdiyye';
+  e.waitUntil(self.registration.showNotification(baslik, {
+    body: v.govde || '',
+    icon: 'assets/icon-192.png',
+    badge: 'assets/icon-192.png',
+    tag: 'vakit-' + baslik,
+    renotify: true,
+    vibrate: [120, 60, 120],
+    data: { url: v.url || './' },
+    lang: 'tr'
+  }));
+});
+self.addEventListener('notificationclick', (e)=>{
+  e.notification.close();
+  const hedef = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type:'window', includeUncontrolled:true }).then(l=>{
+    for(const c of l){ if(c.url.startsWith(self.registration.scope) && 'focus' in c){ c.navigate(hedef).catch(()=>{}); return c.focus(); } }
+    return self.clients.openWindow(hedef);
+  }));
 });

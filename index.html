@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
+<base href="/">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
@@ -21,7 +22,8 @@
 <meta property="og:image:alt" content="Evrâd-ı Mahmûdiyye Külliyâtı logosu">
 <link rel="canonical" href="https://evradimahmudiyye.com/">
 <meta name="twitter:card" content="summary">
-<link rel="icon" href="assets/logo.jpg" type="image/jpeg">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -592,6 +594,9 @@ html{ scrollbar-color:var(--scroll-thumb) var(--paper); }
 .tp-kod-form{ display:flex; gap:8px; align-items:center; margin:8px 0 6px; flex-wrap:wrap; }
 .tp-kod{ width:8.5em; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--paper-card); color:var(--ink); font-size:16px; letter-spacing:.3em; text-align:center; font-variant-numeric:lining-nums tabular-nums; }
 .tp-robot{ min-height:65px; margin:4px 0 10px; display:flex; justify-content:center; }
+/* «hidden» özniteliği, display tanımlı öğelerde de gizlesin (ör. şifre yenilemenin 2. adımı) */
+[hidden]{ display:none !important; }
+.tp-robot:empty::before, .tp-robot > div:only-child:empty::before{ content:'Robot doğrulaması yükleniyor…'; font-size:12px; color:var(--ink-soft); align-self:center; }
 .tp-form{ display:flex; flex-direction:column; gap:12px; margin:8px 0 12px; }
 .tp-form select{ padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--paper); color:var(--ink); font-family:'Salavat','Inter',sans-serif; }
 .tp-onay{ display:flex; gap:8px; align-items:flex-start; font-family:'Salavat','Inter',sans-serif; font-size:12.5px; color:var(--ink-soft); line-height:1.5; cursor:pointer; }
@@ -726,6 +731,108 @@ html{ scrollbar-color:var(--scroll-thumb) var(--paper); }
 .zk-serbest-hedef[hidden]{ display:none; }
 .zk-serbest-hedef input{ width:110px; padding:7px 10px; border:1px solid var(--line); border-radius:10px; background:var(--paper); color:var(--ink); }
 .zk-alt{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+/* Kur'ân: kaldığım yer ve hatim */
+.kuran-panel{ display:flex; flex-direction:column; gap:12px; margin:4px 0 22px; }
+.kp-devam{ display:grid; grid-template-columns:1fr auto; grid-template-rows:auto auto; align-items:center; gap:2px 12px; width:100%; text-align:left; padding:14px 18px; border-radius:16px; border:1px solid var(--gold-soft); background:linear-gradient(135deg, var(--paper-raised), var(--paper-card)); cursor:pointer; color:var(--ink); font:inherit; }
+.kp-devam:hover{ border-color:var(--crimson); }
+.kp-devam-ust{ font-family:'Salavat','Inter',sans-serif; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--gold-text); }
+.kp-devam-ad{ grid-row:2; font-family:'Salavat','EB Garamond',serif; font-size:1.12rem; font-weight:600; }
+.kp-cuz{ font-weight:400; font-size:.9rem; color:var(--ink-soft); }
+.kp-devam-ok{ grid-row:1 / span 2; grid-column:2; font-family:'Salavat','Inter',sans-serif; font-size:13px; font-weight:600; color:var(--crimson-dark); white-space:nowrap; }
+.kp-hatim{ border:1px solid var(--line); border-radius:18px; background:var(--paper-card); padding:16px 18px; box-shadow:var(--shadow); }
+.kp-baslik{ display:flex; justify-content:space-between; align-items:center; gap:10px; font-family:'Salavat','Cormorant Garamond',serif; font-weight:700; font-size:1.15rem; color:var(--crimson-dark); }
+.kp-gun{ font-family:'Salavat','Inter',sans-serif; font-size:12px; font-weight:600; color:var(--ink-soft); }
+.kp-rozet{ font-family:'Salavat','Inter',sans-serif; font-size:11px; font-weight:600; color:var(--gold-text); background:var(--info-bg); border:1px solid var(--gold-soft); border-radius:100px; padding:3px 10px; white-space:nowrap; }
+.kp-aciklama{ margin:6px 0 12px; color:var(--ink-soft); font-size:.95rem; line-height:1.55; }
+.kp-secenekler{ display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; }
+@media (max-width:520px){ .kp-secenekler{ grid-template-columns:repeat(2, 1fr); } }
+.kp-secenek{ display:flex; flex-direction:column; align-items:center; gap:2px; padding:12px 6px; border-radius:14px; border:1px solid var(--line); background:var(--paper); cursor:pointer; color:var(--ink); font:inherit; transition:border-color .15s, transform .15s; }
+.kp-secenek:hover{ border-color:var(--crimson); transform:translateY(-1px); }
+.kp-secenek b{ font-family:'Salavat','Cormorant Garamond',serif; font-size:1.2rem; color:var(--crimson-dark); font-variant-numeric:lining-nums; }
+.kp-secenek span{ font-family:'Salavat','Inter',sans-serif; font-size:11.5px; color:var(--ink-soft); }
+.kp-ozel{ display:flex; align-items:center; justify-content:center; gap:8px; margin-top:12px; font-family:'Salavat','Inter',sans-serif; font-size:13px; color:var(--ink-soft); }
+.kp-ozel input{ width:6em; padding:7px 10px; border:1px solid var(--line); border-radius:10px; background:var(--paper); color:var(--ink); font-size:15px; text-align:center; }
+.kp-not{ margin:12px 0 0; font-family:'Salavat','Inter',sans-serif; font-size:12px; color:var(--ink-soft); text-align:center; }
+.kp-ikon{ display:inline-flex; vertical-align:-3px; color:var(--crimson-dark); }
+.kp-govde{ display:flex; align-items:center; gap:16px; margin-top:12px; }
+.kp-halka{ width:88px; height:88px; flex:none; }
+.kp-halka circle{ fill:none; stroke-width:7; }
+.kp-halka-arka{ stroke:var(--gold-soft); }
+.kp-halka-on{ stroke:var(--crimson); stroke-linecap:round; transform:rotate(-90deg); transform-origin:40px 40px; transition:stroke-dashoffset .4s ease; }
+.kp-halka text{ font-family:'Salavat','Cormorant Garamond',serif; font-weight:700; font-size:18px; fill:var(--crimson-dark); font-variant-numeric:lining-nums; }
+.kp-bilgi{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+.kp-pay-ust{ font-family:'Salavat','Inter',sans-serif; font-size:11.5px; color:var(--ink-soft); letter-spacing:.04em; }
+.kp-pay-ust small{ font-size:11px; }
+.kp-pay{ font-family:'Salavat','EB Garamond',serif; font-size:1.18rem; font-weight:600; color:var(--ink); }
+.kp-pay.tamam{ color:var(--crimson-dark); }
+.kp-kalan{ font-family:'Salavat','Inter',sans-serif; font-size:12px; color:var(--ink-soft); }
+.kp-durum{ font-family:'Salavat','Inter',sans-serif; font-size:12px; color:var(--ink-soft); margin-top:2px; }
+.kp-durum.onde{ color:var(--gold-text); font-weight:600; }
+.kp-durum.geride{ color:var(--crimson-dark); font-weight:600; }
+.kp-alt{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:14px; }
+.flow-head .ayet-isaret{ margin-left:auto; display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:50%; border:1px solid transparent; background:none; color:var(--ink-soft); opacity:.55; cursor:pointer; transition:opacity .15s, color .15s, border-color .15s; }
+.flow-head .ayet-isaret:hover{ opacity:1; color:var(--crimson-dark); border-color:var(--line); }
+.flow-entry.isaretli{ position:relative; }
+.flow-entry.isaretli .ayet-isaret{ opacity:1; color:var(--on-accent); background:var(--crimson); border-color:var(--crimson); }
+.flow-entry.isaretli .ayet-isaret svg path{ fill:currentColor; }
+.flow-entry.isaretli::before{ content:'Kaldığınız yer'; position:absolute; top:-9px; right:0; font-family:'Salavat','Inter',sans-serif; font-size:10.5px; font-weight:600; letter-spacing:.04em; color:var(--crimson-dark); background:var(--paper-card); padding:0 6px; }
+.flow-entry.bugunku-pay{ box-shadow:inset 3px 0 0 var(--gold); }
+.hatim-serit{ display:flex; flex-direction:column; gap:6px; width:100%; margin:0 0 14px; padding:10px 14px; border-radius:12px; border:1px solid var(--gold-soft); background:var(--info-bg); cursor:pointer; text-align:left; font:inherit; color:var(--ink); }
+.hatim-serit-sol{ font-family:'Salavat','Inter',sans-serif; font-size:12.5px; color:var(--ink-soft); }
+.hatim-serit-sol b{ color:var(--crimson-dark); }
+.hatim-serit-cubuk, .ana-hatim-cubuk{ display:block; height:5px; border-radius:5px; background:var(--gold-soft); overflow:hidden; }
+.hatim-serit-cubuk i, .ana-hatim-cubuk i{ display:block; height:100%; background:var(--crimson); border-radius:5px; }
+.ana-hatim-cubuk{ margin-top:10px; }
+.vakit-bildirim-btn{ display:flex; align-items:center; justify-content:center; gap:7px; margin:12px auto 0; padding:8px 16px; border-radius:100px; border:1px solid var(--line); background:var(--paper); color:var(--crimson-dark); font-family:'Salavat','Inter',sans-serif; font-size:13px; font-weight:600; cursor:pointer; }
+.vakit-bildirim-btn:hover{ border-color:var(--crimson); }
+.vakit-bildirim-btn.acik{ background:var(--crimson-wash); border-color:var(--crimson); }
+.vb-pencere{ max-width:440px; }
+.vb-aciklama{ margin:0 0 12px; color:var(--ink-soft); line-height:1.55; }
+.vb-uyari{ margin:0 0 12px; padding:10px 12px; border-radius:10px; background:var(--info-bg); border:1px solid var(--gold-soft); font-size:.92rem; line-height:1.5; }
+.vb-uyari a{ color:var(--crimson-dark); }
+.vb-vakitler{ border:none; padding:0; margin:0 0 12px; display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+.vb-vakitler legend{ font-family:'Salavat','Inter',sans-serif; font-size:13px; font-weight:600; margin-bottom:8px; color:var(--ink); }
+.vb-vakit{ display:flex; align-items:center; gap:8px; padding:9px 10px; border:1px solid var(--line); border-radius:12px; background:var(--paper); cursor:pointer; font-family:'Salavat','Inter',sans-serif; font-size:13.5px; }
+.vb-vakit input{ width:17px; height:17px; accent-color:var(--crimson); margin:0; }
+.vb-vakit:has(input:checked){ border-color:var(--crimson); background:var(--crimson-wash); }
+.vb-sesli{ display:flex; gap:10px; align-items:flex-start; margin:4px 0 6px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--paper); cursor:pointer; }
+.vb-sesli input{ width:18px; height:18px; margin-top:2px; accent-color:var(--crimson); flex:none; }
+.vb-sesli span{ display:flex; flex-direction:column; gap:2px; font-family:'Salavat','Inter',sans-serif; font-size:13.5px; }
+.vb-sesli small{ color:var(--ink-soft); font-size:12px; }
+.vb-android{ margin:10px 0 4px; font-size:.92rem; }
+.vb-android summary{ cursor:pointer; font-family:'Salavat','Inter',sans-serif; font-size:13px; font-weight:600; color:var(--crimson-dark); }
+.vb-android ol{ margin:8px 0 0; padding-left:20px; line-height:1.55; color:var(--ink-soft); }
+.vb-android a{ color:var(--crimson-dark); font-weight:600; }
+.vb-durum{ font-family:'Salavat','Inter',sans-serif; font-size:13px; color:var(--ink-soft); margin:6px 0 10px; min-height:1.2em; }
+.vb-dugmeler{ flex-wrap:wrap; gap:10px; align-items:center; }
+.vb-not{ font-family:'Salavat','Inter',sans-serif; font-size:11.5px; color:var(--ink-soft); margin:14px 0 0; line-height:1.5; }
+.kuran-sekmeler{ margin-top:4px; }
+.cuz-aralik{ display:block; font-family:'Salavat','Inter',sans-serif; font-size:12px; color:var(--ink-soft); margin-top:2px; }
+.cuz-burada{ margin-left:auto; color:var(--crimson-dark); display:inline-flex; }
+.cuz-alt-baslik{ font-family:'Salavat','EB Garamond',serif; color:var(--ink-soft); margin-top:4px; }
+.cuz-sure-basligi{ margin-top:26px; }
+.cuz-sure-git{ border:none; background:none; padding:0; cursor:pointer; font:inherit; color:inherit; }
+.cuz-sure-git:hover span{ text-decoration:underline; text-underline-offset:4px; }
+.sure-oklar{ margin-left:auto; display:flex; gap:6px; flex:none; }
+.sure-ok{ width:34px; height:34px; border-radius:50%; border:1px solid var(--line); background:var(--paper-card); color:var(--crimson-dark); font-size:1.2rem; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:0 0 2px; }
+.sure-ok:hover{ border-color:var(--crimson); }
+.sure-gezinme{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:18px 0 8px; }
+.sure-gez{ display:flex; flex-direction:column; gap:2px; align-items:flex-start; padding:12px 14px; border-radius:14px; border:1px solid var(--line); background:var(--paper-card); color:var(--ink); cursor:pointer; font:inherit; text-align:left; }
+.sure-gez.sonraki{ align-items:flex-end; text-align:right; }
+.sure-gez:hover{ border-color:var(--crimson); }
+.sure-gez span{ font-family:'Salavat','Inter',sans-serif; font-size:11.5px; color:var(--ink-soft); }
+.sure-gez b{ font-family:'Salavat','EB Garamond',serif; font-size:1.02rem; color:var(--crimson-dark); }
+.kuran-pay-son{ display:flex; flex-direction:column; align-items:center; gap:8px; margin:6px 0 18px; padding:14px 12px; border-top:1px dashed var(--gold); border-bottom:1px dashed var(--gold); text-align:center; }
+.kuran-pay-son span{ font-family:'Salavat','Inter',sans-serif; font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--gold-text); }
+.kuran-devam-kart{ margin:18px 0 6px; padding:16px 18px; border-radius:16px; border:1px solid var(--gold); background:linear-gradient(135deg, var(--info-bg), var(--paper-card)); text-align:center; display:flex; flex-direction:column; gap:8px; align-items:center; }
+.kdk-ust{ font-family:'Salavat','Cormorant Garamond',serif; font-weight:700; font-size:1.15rem; color:var(--crimson-dark); }
+.kdk-metin{ color:var(--ink-soft); line-height:1.5; }
+.hatim-tebrik-arka{ position:fixed; inset:0; z-index:300; background:rgba(20,12,8,.55); display:flex; align-items:center; justify-content:center; padding:16px; animation:zkDefterGir .2s ease; }
+.hatim-tebrik{ max-width:360px; width:100%; background:var(--paper-card); border:1px solid var(--gold); border-radius:22px; padding:28px 24px 22px; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.4); }
+.hatim-tebrik-sus{ font-size:2.4rem; color:var(--gold); line-height:1; }
+.hatim-tebrik h3{ margin:10px 0 8px; font-size:1.5rem; color:var(--crimson-dark); }
+.hatim-tebrik p{ margin:0 0 10px; color:var(--ink-soft); line-height:1.55; }
+.hatim-tebrik-say{ font-family:'Salavat','Inter',sans-serif; font-size:12px; color:var(--gold-text) !important; }
 /* zikirmatik: seçili zikrin özeti ve zikir defteri */
 .zk-ozet{ margin:14px auto 0; display:flex; flex-direction:column; align-items:center; gap:4px; }
 .zk-ozet-ad{ font-family:'Salavat','EB Garamond',serif; font-size:.92rem; color:var(--ink-soft); }
@@ -998,7 +1105,7 @@ const KAYNAK_SAYFALARI = {"A50":12,"A64":3,"A84":8,"A87":3,"B09":4,"B11":2,"B18"
 const VIRD_KAYNAK_KODU = {v1:"V01", v2:"V02", v3:"V03", v4:"V04"};   // bölüm giriş (kapak) sayfaları; duâ kodlarıyla karışmasın diye V ile başlar
 </script>
 <script src="data/master-data.js"></script>
-<script src="data/quran-data.js"></script>
+<script src="data/kuran-liste.js"></script>
 <script src="sesli-oda.js"></script>
 <script src="topluluk.js"></script>
 <script src="okuma-araclari.js"></script>
@@ -1160,7 +1267,7 @@ const ILETISIM_EPOSTA = "mahmudiyyekulliyati@gmail.com";
 // Boş bırakılırsa bölüm yayındaki sitede gizlenir; bilgisayarınızda deneme modunda açılır.
 const TOPLULUK_API = "https://ses.evradimahmudiyye.com";
 // Robot koruması (Cloudflare Turnstile) site anahtarı; boşsa kullanılmaz.
-const TURNSTILE_SITE_ANAHTARI = "";
+const TURNSTILE_SITE_ANAHTARI = "0x4AAAAAAGZ5jFlGg1jtU_AP";
 // Sesli odalar için TURN anahtarı veren adres (boşsa sadece STUN kullanılır)
 const SES_TURN_ADRESI = TOPLULUK_API ? TOPLULUK_API + "/api/turn" : "";
 
@@ -1215,7 +1322,7 @@ function bildirimGoster(mesaj){
 
 /* Paylaş: telefonda paylaşım menüsü, bilgisayarda bağlantıyı kopyalar */
 async function paylas(yol, baslik){
-  const url = location.href.split('#')[0] + '#/' + yol;
+  const url = location.origin + '/' + yol;
   const metin = duzMetin(baslik) + ' — Evrâd-ı Mahmûdiyye Külliyâtı';
   if(navigator.share){
     try{ await navigator.share({title: duzMetin(baslik), text: metin, url}); return; }
@@ -1297,7 +1404,7 @@ function okumaKonumunuIzle(yol, baslik, key){
   _konumIzleyici = ()=>{
     clearTimeout(zaman);
     zaman = setTimeout(()=>{
-      if(!location.hash.startsWith('#/'+yol)) { window.removeEventListener('scroll', _konumIzleyici); return; }
+      if(!aktifYol().startsWith(yol)) { window.removeEventListener('scroll', _konumIzleyici); return; }
       const girdiler = document.querySelectorAll('.flow-entry[id^="entry-'+key+'-"]');
       let idx = undefined;
       for(const g of girdiler){ if(g.getBoundingClientRect().bottom > 90){ idx = Number(g.id.split('-').pop()); break; } }
@@ -1331,21 +1438,43 @@ function el(tag, cls, html){ const e=document.createElement(tag); if(cls) e.clas
 function escapeAttr(s){ return String(s).replace(/'/g,"&#39;"); }
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-/* ================= ADRES YÖNLENDİRME (#/bolum/no) =================
-   Her sayfanın kendi adresi olur: tarayıcının geri tuşu çalışır, bir duânın linki paylaşılabilir.
-   Örnekler: #/muhtelif/33  ·  #/muhtelif/33/2 (3. duâya kaydırır)  ·  #/kuran/36  ·  #/kaynakca/kod/A01 */
+/* ================= ADRES YÖNLENDİRME (/bolum/no) =================
+   Her sayfanın kendi temiz adresi olur: tarayıcının geri tuşu çalışır, bir duânın linki paylaşılabilir.
+   Örnekler: /muhtelif/33  ·  /muhtelif/33/2 (3. duâya kaydırır)  ·  /kuran/36  ·  /kuran/cuz/5  ·  /kaynakca/kod/A01
+   Eski «#/…» bağlantıları açılışta kendiliğinden yeni adrese çevrilir. Sunucu tarafı: _redirects. */
 let rotaIsleniyor = false;
 let sonIslenenRota = null;
+const DOSYA_MODU = location.protocol === 'file:';
+// Şu anki yol (baştaki / olmadan): önce adres yolu, yoksa eski #/… biçimi
+function aktifYol(){
+  if(!DOSYA_MODU){
+    const p = location.pathname.replace(/^\/+|\/+$/g, '').replace(/^index\.html$/, '');
+    if(p) return p;
+  }
+  return location.hash.replace(/^#\/?/, '');
+}
+function rotaAnahtari(){ return location.pathname + location.hash; }
+// Uygulama içi geçiş: adres değişir, sayfa yenilenmez
+function yolaGit(yol){
+  yol = String(yol || '').replace(/^[#\/]+/, '');
+  try{
+    if(DOSYA_MODU) location.hash = '#/' + yol;
+    else history.pushState(null, '', '/' + yol);
+  }catch(e){ location.hash = '#/' + yol; return; }
+  sonIslenenRota = rotaAnahtari(); route();
+}
 function setRoute(yol){
-  const hedef = '#/' + yol;
   setTimeout(()=>{ if(typeof EkranAcik!=='undefined') EkranAcik.uygula(); }, 0);
   if(typeof KuranDinle!=='undefined') KuranDinle.rotaDegisti(yol);
-  sonIslenenRota = hedef;
-  if(location.hash === hedef) return;
+  const kanonik = document.querySelector('link[rel="canonical"]');
+  if(kanonik) kanonik.href = 'https://evradimahmudiyye.com/' + yol;
+  if(aktifYol() === yol && !location.hash){ sonIslenenRota = rotaAnahtari(); return; }
   try{
+    const hedef = DOSYA_MODU ? '#/' + yol : '/' + yol;
     if(rotaIsleniyor) history.replaceState(null, '', hedef);
     else history.pushState(null, '', hedef);
-  }catch(e){ /* file:// gibi ortamlarda history kullanılamazsa sessizce geç */ }
+  }catch(e){ /* history kullanılamazsa sessizce geç */ }
+  sonIslenenRota = rotaAnahtari();
 }
 function itemYolu(item){
   const grp = FIHRIST.find(g=>g.items.some(i=>i.no===item.no));
@@ -1354,7 +1483,7 @@ function itemYolu(item){
 function route(){
   rotaIsleniyor = true;
   try{
-    const parca = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+    const parca = aktifYol().split('/').filter(Boolean).map(decodeURIComponent);
     const bolum = parca[0] || 'anasayfa';
     if(!['yazilar','resimler','sohbet','profil','uye'].includes(bolum)) Topluluk.temizle();
     if(GROUP_KEYS.includes(bolum) && parca[1]){
@@ -1365,10 +1494,15 @@ function route(){
       else { kulliyatVird = item.key; renderVirdContent(item, parca[2]!==undefined ? Number(parca[2]) : undefined); }
       return;
     }
+    if(bolum==='kuran' && parca[1]==='cuz' && parca[2]){
+      activeSection = 'kuran'; buildTopnav(); closeGlobalSearch();
+      renderCuz(Number(parca[2]), parca[3] && parca[4] ? {s:Number(parca[3]), a:Number(parca[4])} : undefined);
+      return;
+    }
     if(bolum==='kuran' && parca[1]){
       const s = QURAN_DATA.surahs.find(x=>x.no===Number(parca[1]));
       activeSection = 'kuran'; buildTopnav(); closeGlobalSearch();
-      if(s) renderSurah(s); else renderKuran();
+      if(s) renderSurah(s, parca[2] ? Number(parca[2]) : undefined); else renderKuran();
       return;
     }
     if(bolum==='kaynakca' && parca[1]==='kod' && parca[2]){ gotoKaynakcaEntry(parca[2]); return; }
@@ -1403,10 +1537,33 @@ function route(){
     rotaIsleniyor = false;
   }
 }
-// Geri/ileri tuşu ve sayfa içindeki #/... bağlantıları (aynı adres iki kez işlenmez)
-function rotaOlayi(){ if(location.hash === sonIslenenRota) return; sonIslenenRota = location.hash; route(); }
+// Geri/ileri tuşu (aynı adres iki kez işlenmez)
+function rotaOlayi(){
+  // Eski biçimde (#/…) bir bağlantıya gidildiyse temiz adrese çevir
+  if(!DOSYA_MODU && /^#\//.test(location.hash)){ try{ history.replaceState(null, '', '/' + location.hash.slice(2)); }catch(e){} }
+  if(rotaAnahtari() === sonIslenenRota) return;
+  sonIslenenRota = rotaAnahtari(); route();
+}
 window.addEventListener('popstate', rotaOlayi);
 window.addEventListener('hashchange', rotaOlayi);
+// Site içi bağlantılar (href="/…"): sayfayı yenilemeden aç
+document.addEventListener('click', (e)=>{
+  if(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest && e.target.closest('a[href]');
+  if(!a || a.target || a.hasAttribute('download')) return;
+  const h = a.getAttribute('href');
+  let yol = null;
+  if(/^#\//.test(h)) yol = h.slice(2);
+  else if(/^\/(?!\/)/.test(h) && !/\.[a-z0-9]{2,5}($|[?#])/i.test(h)) yol = h.slice(1);
+  if(/^#[^\/]/.test(h)){ // sayfa içi çapa (<base> yüzünden ana sayfaya gitmesin)
+    const hedefEl = document.getElementById(decodeURIComponent(h.slice(1)));
+    if(hedefEl){ e.preventDefault(); hedefEl.scrollIntoView(); if(hedefEl.tabIndex < 0) hedefEl.tabIndex = -1; hedefEl.focus({preventScroll:true}); }
+    return;
+  }
+  if(yol === null) return;
+  e.preventDefault();
+  yolaGit(yol);
+});
 
 function buildTopnav(){
   const nav = document.getElementById('topnav');
@@ -1668,6 +1825,15 @@ let KONUM_ISTANBUL_YEDEK = false;
 let AKTIF_SEHIR = null; // kullanıcı listeden il seçtiyse ilin adı
 
 // İl merkezleri (yaklaşık koordinatlar, plaka sırasıyla). Türkiye saat dilimi sabit UTC+3.
+// Orta Asya başkentleri: [ad, enlem, boylam, saat dilimi (UTC+), ülke]
+const DIS_SEHIRLER = [
+  ["Astana", 51.17, 71.45, 5, "Kazakistan"],
+  ["Taşkent", 41.31, 69.28, 5, "Özbekistan"],
+  ["Aşkabat", 37.96, 58.33, 5, "Türkmenistan"],
+  ["Bişkek", 42.87, 74.59, 6, "Kırgızistan"],
+  ["Duşanbe", 38.56, 68.78, 5, "Tacikistan"],
+];
+let AKTIF_SEHIR_TZ = 3;
 const ILLER = [
   ["Adana",37.00,35.32],["Adıyaman",37.76,38.28],["Afyonkarahisar",38.76,30.54],["Ağrı",39.72,43.05],["Amasya",40.65,35.83],
   ["Ankara",39.93,32.86],["Antalya",36.90,30.70],["Artvin",41.18,41.82],["Aydın",37.85,27.85],["Balıkesir",39.65,27.88],
@@ -1713,13 +1879,13 @@ function vakitBilgisiHtml(){
   const sv = sonrakiVakit();
   const kible = Math.round(kibleAcisi(k.lat, k.lon));
   const vv = vaktinVirdi();
-  const kisayol = vv ? `<a class="vakit-vird" href="#/${itemYolu(vv)}"><span class="vakit-vird-etiket">Şimdi okunacak</span><span class="vakit-vird-ad">${vv.title}</span>${vv.ready ? '' : '<span class="hazir-degil-rozet">Hazırlanıyor</span>'}<span aria-hidden="true">›</span></a>` : '';
+  const kisayol = vv ? `<a class="vakit-vird" href="/${itemYolu(vv)}"><span class="vakit-vird-etiket">Şimdi okunacak</span><span class="vakit-vird-ad">${vv.title}</span>${vv.ready ? '' : '<span class="hazir-degil-rozet">Hazırlanıyor</span>'}<span aria-hidden="true">›</span></a>` : '';
   return `${sv ? `<span><b>${sv.ad}</b> vaktine <b>${sureYaz(sv.dk)}</b> kaldı</span><span class="cal-sep">·</span>` : ''}<span title="Kuzeyden saat yönünde ölçülen kıble açısı">Kıble: ${kible}°</span>${kisayol}`;
 }
 
 // İl seçilmişse veya İstanbul yedeği kullanılıyorsa Türkiye saati (+3) sabit kullanılır;
 // cihaz konumu (GPS) kullanılıyorsa cihazın kendi saat dilimi geçerlidir.
-function aktifTz(){ return (AKTIF_SEHIR || KONUM_ISTANBUL_YEDEK) ? 3 : null; }
+function aktifTz(){ return AKTIF_SEHIR ? AKTIF_SEHIR_TZ : KONUM_ISTANBUL_YEDEK ? 3 : null; }
 
 function calStripRender(){
   const strip = document.getElementById('calStrip');
@@ -1734,9 +1900,11 @@ function calStripRender(){
 }
 
 function sehirUygula(ad){
+  const dis = DIS_SEHIRLER.find(x=>x[0]===ad);
+  if(dis){ AKTIF_SEHIR = dis[0]; AKTIF_SEHIR_TZ = dis[3]; AKTIF_KOORDINAT = {lat:dis[1], lon:dis[2]}; KONUM_ISTANBUL_YEDEK = false; return true; }
   const il = ILLER.find(x=>x[0]===ad);
   if(!il) return false;
-  AKTIF_SEHIR = il[0]; AKTIF_KOORDINAT = {lat:il[1], lon:il[2]}; KONUM_ISTANBUL_YEDEK = false;
+  AKTIF_SEHIR = il[0]; AKTIF_SEHIR_TZ = 3; AKTIF_KOORDINAT = {lat:il[1], lon:il[2]}; KONUM_ISTANBUL_YEDEK = false;
   return true;
 }
 function konumBelirleVeBaslat(cb){
@@ -1756,7 +1924,7 @@ function konumSecimiDegisti(deger){
   } else {
     hafizaYaz('em_sehir', deger);
   }
-  konumBelirleVeBaslat(()=>{ calStripRender(); if(activeSection==='anasayfa') renderAnaSayfa(); });
+  konumBelirleVeBaslat(()=>{ calStripRender(); if(activeSection==='anasayfa') renderAnaSayfa(); VakitBildirim.yenile(true); });
 }
 
 /* ================= KANDİL / BAYRAM / UYARI TAKVİMİ ================= */
@@ -1788,7 +1956,7 @@ function ozelGunBannerHtml(o, gunduzMu){
   const sinif = o.tur==='uyari' ? 'ozel-banner ozel-banner-uyari' : 'ozel-banner';
   const altNot = o.kadirNot ? `<div class="ozel-banner-aciklama">${o.kadirNot}</div>` : '';
   const dugmeHtml = dugmeler.length ? `<div class="ozel-banner-dugmeler">${dugmeler.map(([no, sira, ad])=>
-    `<a class="ozel-banner-dugme" href="#/aylik/${no}/${sira}">${ad}</a>`).join('')}</div>` : '';
+    `<a class="ozel-banner-dugme" href="/aylik/${no}/${sira}">${ad}</a>`).join('')}</div>` : '';
   return `<div class="${sinif}" data-ay="${o.ay}">
     <div class="ozel-banner-baslik">${mesaj}</div>
     ${altNot}
@@ -1960,6 +2128,219 @@ function haftaninVirdiSec(){
   const secim = havuz[haftaSirasi() % havuz.length];
   return {...secim, groupKey:'haftalik'};
 }
+/* ================= NAMAZ VAKTİ BİLDİRİMLERİ =================
+   Telefon önümüzdeki 30 günün vakitlerini burada hesaplar ve yalnızca saatleri sunucuya gönderir;
+   konum bilgisi sunucuya gitmez. Sunucu zamanı gelince bildirimi yollar (site kapalıyken de).
+   Site her açıldığında plan yenilenir. Ayarlar: em_vakit_bildirim */
+const VakitBildirim = (()=>{
+  const VAKITLER = [
+    {key:'imsak', ad:'İmsak', baslik:'İmsak vakti girdi', not:'Sahurun sonu, sabah namazının vakti', soz:'Sabah namazı vakti girdi', namaz:'Sabah namazına'},
+    {key:'gunes', ad:'Güneş', baslik:'Güneş doğdu', not:'Sabah namazının vakti çıktı', soz:'Güneş doğdu, sabah namazının vakti çıktı', namaz:'Güneşin doğmasına'},
+    {key:'ogle', ad:'Öğle', baslik:'Öğle vakti girdi', soz:'Öğle namazı vakti girdi', namaz:'Öğle namazına'},
+    {key:'ikindi', ad:'İkindi', baslik:'İkindi vakti girdi', soz:'İkindi namazı vakti girdi', namaz:'İkindi namazına'},
+    {key:'aksam', ad:'Akşam', baslik:'Akşam vakti girdi', not:'İftar vakti', soz:'Akşam namazı vakti girdi', namaz:'Akşam namazına'},
+    {key:'yatsi', ad:'Yatsı', baslik:'Yatsı vakti girdi', soz:'Yatsı namazı vakti girdi', namaz:'Yatsı namazına'},
+  ];
+  const varsayilan = {acik:false, sesli:false, vakitler:['imsak','ogle','ikindi','aksam','yatsi'], onceden:0, sonPlan:0, yer:''};
+  const ayar = ()=> Object.assign({}, varsayilan, jsonOku('em_vakit_bildirim', {}));
+  const kaydet = (a)=> jsonYaz('em_vakit_bildirim', a);
+  const API = ()=> (typeof TOPLULUK_API!=='undefined' && TOPLULUK_API) ? TOPLULUK_API.replace(/\/+$/,'') : '';
+  const ios = ()=> /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints > 1);
+  const kurulu = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  function destek(){
+    if(!API() || window.UYGULAMA_ICI) return 'yok';
+    if(ios() && !kurulu()) return 'ios-kur';
+    if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'yok';
+    return 'var';
+  }
+  const yerAdi = ()=> AKTIF_SEHIR || (KONUM_ISTANBUL_YEDEK ? 'İstanbul' : 'Konumunuz');
+  function planOlustur(a){
+    const k = AKTIF_KOORDINAT || ISTANBUL_KOORDINAT, tz = aktifTz();
+    const plan = [], bugun = new Date(), simdi = Date.now();
+    for(let g=0; g<30; g++){
+      const t = new Date(bugun.getFullYear(), bugun.getMonth(), bugun.getDate()+g);
+      const v = vakitHesapla(k.lat, k.lon, t, tz);
+      VAKITLER.filter(x=> a.vakitler.includes(x.key)).forEach(x=>{
+        const saat = v[x.key==='imsak' ? 'imsak' : x.key];
+        if(!saat || saat.indexOf(':')<0) return;
+        const [hh, mm] = saat.split(':').map(Number);
+        const zaman = tz!=null ? Date.UTC(t.getFullYear(), t.getMonth(), t.getDate(), hh - tz, mm) : new Date(t.getFullYear(), t.getMonth(), t.getDate(), hh, mm).getTime();
+        if(zaman > simdi) plan.push({zaman, baslik:x.baslik, govde:`${yerAdi()} · ${saat}${x.not ? ' · '+x.not : ''}`});
+        if(a.onceden > 0 && zaman - a.onceden*60000 > simdi) plan.push({zaman: zaman - a.onceden*60000, baslik:`${x.ad} vaktine ${a.onceden} dakika kaldı`, govde:`${yerAdi()} · ${x.ad} ${saat}`});
+      });
+    }
+    return plan.sort((p,q)=> p.zaman - q.zaman).slice(0, 400);
+  }
+  async function istek(yol, govde){
+    const r = await fetch(API()+yol, {method: govde ? 'POST' : 'GET', headers: govde ? {'Content-Type':'application/json'} : {}, body: govde ? JSON.stringify(govde) : undefined});
+    const d = await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(d.hata || ('http-'+r.status));
+    return d;
+  }
+  function anahtarCoz(s){ s = s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; return Uint8Array.from(atob(s), c=>c.charCodeAt(0)); }
+  async function abonelik(olustur){
+    const kayit = await navigator.serviceWorker.ready;
+    let ab = await kayit.pushManager.getSubscription();
+    if(!ab && olustur){
+      const { anahtar } = await istek('/api/bildirim/anahtar');
+      ab = await kayit.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: anahtarCoz(anahtar) });
+    }
+    return ab;
+  }
+  async function gonder(a, ab){
+    const d = await istek('/api/bildirim/abone', { abonelik: ab.toJSON(), plan: planOlustur(a), vakitler:a.vakitler, onceden:a.onceden, yer:yerAdi() });
+    a.sonPlan = Date.now(); a.yer = yerAdi(); kaydet(a);
+    return d;
+  }
+  async function ac(a){
+    if(destek()!=='var') throw new Error('desteklenmiyor');
+    const izin = await Notification.requestPermission();
+    if(izin !== 'granted') throw new Error('izin-yok');
+    const ab = await abonelik(true);
+    a.acik = true;
+    return gonder(a, ab);
+  }
+  async function kapat(){
+    const a = ayar(); a.acik = false; kaydet(a);
+    try{ const ab = await abonelik(false); if(ab){ await istek('/api/bildirim/iptal', {endpoint: ab.endpoint}); await ab.unsubscribe(); } }catch(e){}
+  }
+  // Site açıldığında / konum değişince planı tazele (günde en fazla bir kez, konum değişince hemen)
+  async function yenile(zorla){
+    const a = ayar(); if(!a.acik || destek()!=='var' || Notification.permission!=='granted') return;
+    if(!zorla && Date.now() - a.sonPlan < 20*3600000 && a.yer === yerAdi()) return;
+    try{ const ab = await abonelik(true); if(ab) await gonder(a, ab); }catch(e){}
+  }
+  // ---- Site açıkken vakti sesli söyle ----
+  const SAYI = {10:'on', 15:'on beş', 30:'otuz', 45:'kırk beş'};
+  function turkceSes(){ try{ const l = speechSynthesis.getVoices(); return l.find(v=> /^tr(-|_|$)/i.test(v.lang)) || null; }catch(e){ return null; } }
+  function soyle(metin){
+    let oldu = false;
+    try{
+      if('speechSynthesis' in window){
+        const ses = turkceSes();
+        if(ses){
+          speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(metin);
+          u.voice = ses; u.lang = ses.lang; u.rate = 0.95;
+          speechSynthesis.speak(u); oldu = true;
+        }
+      }
+    }catch(e){}
+    // Cihazda Türkçe konuşma sesi yoksa hazır kayıt çalınır («Namaz vakti girdi»)
+    if(!oldu){ try{ new Audio('assets/namaz-vakti.wav').play().catch(()=>{}); }catch(e){} }
+  }
+  const soylenen = new Set();
+  let gunVakitleri = null;
+  function sesliKontrol(){
+    const a = ayar(); if(!a.sesli) return;
+    const simdi = Date.now(), bugun = tarihAnahtari(new Date());
+    if(!gunVakitleri || gunVakitleri.gun !== bugun || gunVakitleri.yer !== yerAdi()){
+      const k = AKTIF_KOORDINAT || ISTANBUL_KOORDINAT, tz = aktifTz(), t = new Date();
+      const v = vakitHesapla(k.lat, k.lon, t, tz);
+      const liste = [];
+      VAKITLER.forEach(x=>{
+        const saat = v[x.key]; if(!saat || saat.indexOf(':')<0) return;
+        const [hh, mm] = saat.split(':').map(Number);
+        liste.push({x, zaman: tz!=null ? Date.UTC(t.getFullYear(), t.getMonth(), t.getDate(), hh - tz, mm) : new Date(t.getFullYear(), t.getMonth(), t.getDate(), hh, mm).getTime()});
+      });
+      gunVakitleri = {gun:bugun, yer:yerAdi(), liste};
+    }
+    gunVakitleri.liste.forEach(({x, zaman})=>{
+      if(!a.vakitler.includes(x.key)) return;
+      const anahtar1 = bugun+x.key, anahtar2 = bugun+x.key+'-once';
+      if(simdi >= zaman && simdi - zaman < 120000 && !soylenen.has(anahtar1)){ soylenen.add(anahtar1); soyle(x.soz); }
+      if(a.onceden > 0){
+        const t2 = zaman - a.onceden*60000;
+        if(simdi >= t2 && simdi - t2 < 120000 && !soylenen.has(anahtar2)){ soylenen.add(anahtar2); soyle(`${x.namaz} ${SAYI[a.onceden] || a.onceden} dakika kaldı`); }
+      }
+    });
+  }
+  function sesliBaslat(){
+    // Sayfa açılışında geçmiş vakitleri söylememek için bugünün geçmiş vakitlerini işaretle
+    try{ sesliKontrol(); }catch(e){}
+    setInterval(()=>{ try{ sesliKontrol(); }catch(e){} }, 15000);
+    if('speechSynthesis' in window){ try{ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = ()=>{}; }catch(e){} }
+  }
+  async function deneme(){ const ab = await abonelik(false); if(!ab) throw new Error('abone-degil'); return istek('/api/bildirim/deneme', { abonelik: ab.toJSON() }); }
+
+  function pencere(){
+    const a = ayar(), d = destek();
+    const o = document.createElement('div');
+    o.className = 'tp-pencere-arka'; o.id = 'vbPencere';
+    const izinReddi = d==='var' && Notification.permission==='denied';
+    o.innerHTML = `<div class="tp-pencere vb-pencere" role="dialog" aria-modal="true" aria-labelledby="vbBaslik">
+      <div class="tp-pencere-bas"><h3 id="vbBaslik">Namaz vakti bildirimleri</h3><button class="modal-close" data-vb="kapat" aria-label="Kapat">✕</button></div>
+      <div class="tp-pencere-govde">
+        <p class="vb-aciklama">Vakit girdiğinde telefonunuza bildirim gelir; site kapalı olsa bile. Vakitler <b>${escapeHtml(yerAdi())}</b> için hesaplanır.</p>
+        ${d==='ios-kur' ? `<div class="vb-uyari">iPhone'da bildirim alabilmek için siteyi önce <b>Ana Ekrana Ekle</b> ile uygulama olarak kurmanız gerekir (iOS 16.4 ve üstü). Sonra ana ekrandaki simgeden açıp bu ayarı yapın. <a href="/uygulama" data-vb="kapat">Nasıl kurulur?</a></div>` : ''}
+        ${d==='yok' ? `<div class="vb-uyari">Bu tarayıcı bildirimleri desteklemiyor. Güncel Chrome, Edge, Firefox ya da (iPhone'da) ana ekrana eklenmiş uygulamayı kullanın.</div>` : ''}
+        ${izinReddi ? `<div class="vb-uyari">Bildirim izni daha önce reddedilmiş. Tarayıcının site ayarlarından (adres çubuğundaki kilit simgesi) bildirimlere izin verip tekrar deneyin.</div>` : ''}
+        <fieldset class="vb-vakitler"><legend>Hangi vakitlerde?</legend>
+          ${VAKITLER.map(x=>`<label class="vb-vakit"><input type="checkbox" value="${x.key}" ${a.vakitler.includes(x.key)?'checked':''}><span>${x.ad}</span></label>`).join('')}
+        </fieldset>
+        <div class="form-field"><label for="vbOnceden">Hatırlatma</label>
+          <select id="vbOnceden">${[[0,'Sadece vakit girince'],[10,'Ayrıca 10 dakika önce'],[15,'Ayrıca 15 dakika önce'],[30,'Ayrıca 30 dakika önce'],[45,'Ayrıca 45 dakika önce']].map(([v,t])=>`<option value="${v}" ${a.onceden===v?'selected':''}>${t}</option>`).join('')}</select>
+        </div>
+        <label class="vb-sesli"><input type="checkbox" id="vbSesli" ${a.sesli?'checked':''}> <span><b>Site açıkken vakti sesli söyle</b><small>Örneğin «Öğle namazı vakti girdi». Site ekranda açık olmalıdır.</small></span></label>
+        <button type="button" class="tp-link" data-vb="dinle">▶ Örnek dinle</button>
+        ${/Android/i.test(navigator.userAgent) ? `<details class="vb-android"><summary>Bildirim sesini «Namaz vakti girdi» yapın (Android)</summary>
+          <ol>
+            <li><a href="assets/namaz-vakti.wav" download="namaz-vakti.wav">Ses dosyasını indirin</a> (3 saniye: kısa bir zil ve «Namaz vakti girdi»).</li>
+            <li>Dosyalarım uygulamasında «İndirilenler»deki <b>namaz-vakti.wav</b> dosyasını <b>Notifications</b> (Bildirimler) klasörüne taşıyın.</li>
+            <li>Bir bildirim geldikten sonra: Ayarlar → Uygulamalar → <b>Chrome</b> → Bildirimler → <b>evradimahmudiyye.com</b> → <b>Ses</b> → «namaz-vakti» seçin.</li>
+          </ol></details>` : ''}
+        <div class="vb-durum" id="vbDurum" role="status">${a.acik ? '✓ Bildirimler açık' : 'Bildirimler kapalı'}</div>
+        <div class="tp-satir vb-dugmeler">
+          <button type="button" class="tp-btn tp-btn-ana" data-vb="kaydet" ${d!=='var'?'disabled':''}>${a.acik ? 'Kaydet' : 'Bildirimleri aç'}</button>
+          ${a.acik ? `<button type="button" class="tp-btn" data-vb="deneme">Deneme bildirimi</button><button type="button" class="tp-link tp-tehlike" data-vb="durdur">Bildirimleri kapat</button>` : ''}
+        </div>
+        <p class="vb-not">Konum bilginiz sunucuya gönderilmez; yalnızca bildirim saatleri kaydedilir. Plan 30 gün içindir ve siteyi açtıkça kendiliğinden yenilenir.</p>
+      </div></div>`;
+    document.body.appendChild(o);
+    const durum = (m)=>{ o.querySelector('#vbDurum').textContent = m; };
+    const kapa = ()=> o.remove();
+    o.addEventListener('click', async (e)=>{
+      if(e.target===o){ kapa(); return; }
+      const b = e.target.closest('[data-vb]'); if(!b) return;
+      const is = b.dataset.vb;
+      if(is==='kapat'){ kapa(); return; }
+      if(is==='kaydet'){
+        const yeni = ayar();
+        yeni.vakitler = [...o.querySelectorAll('.vb-vakit input:checked')].map(i=>i.value);
+        yeni.onceden = Number(o.querySelector('#vbOnceden').value)||0;
+        if(!yeni.vakitler.length){ durum('En az bir vakit seçin.'); return; }
+        b.disabled = true; durum('Hazırlanıyor…');
+        try{ const r = await ac(yeni); durum(`✓ Bildirimler açık · önümüzdeki 30 gün için ${r.planlanan} bildirim planlandı`); bildirimGoster('Vakit bildirimleri açıldı.'); kapa(); pencere(); vakitBildirimDugmesiGuncelle(); }
+        catch(err){ const m = err.message; durum(m==='izin-yok' ? 'Bildirim izni verilmedi. İzin verirseniz vakit girince haber veririz.' : m==='desteklenmiyor' ? 'Bu cihazda bildirim desteklenmiyor.' : 'Açılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.'); }
+        finally{ b.disabled = false; }
+      }
+      if(is==='dinle'){ soyle('Öğle namazı vakti girdi'); return; }
+      if(is==='deneme'){ b.disabled = true; try{ await deneme(); durum('Deneme bildirimi gönderildi; birkaç saniye içinde gelmeli.'); }catch(err){ durum('Gönderilemedi: bildirim aboneliği bulunamadı, «Kaydet» ile yenileyin.'); } finally{ b.disabled = false; } }
+      if(is==='durdur'){ await kapat(); bildirimGoster('Vakit bildirimleri kapatıldı.'); kapa(); vakitBildirimDugmesiGuncelle(); }
+    });
+    o.addEventListener('keydown', e=>{ if(e.key==='Escape') kapa(); });
+    // Vakit ve hatırlatma seçimleri hemen kaydedilir (sesli uyarı bunları kullanır; bildirim planı «Kaydet» ile yenilenir)
+    const secimKaydet = ()=>{ const y = ayar(); y.vakitler = [...o.querySelectorAll('.vb-vakit input:checked')].map(i=>i.value); y.onceden = Number(o.querySelector('#vbOnceden').value)||0; kaydet(y); };
+    o.querySelectorAll('.vb-vakit input').forEach(i=> i.addEventListener('change', secimKaydet));
+    o.querySelector('#vbOnceden').addEventListener('change', secimKaydet);
+    o.querySelector('#vbSesli').onchange = (e)=>{
+      const y = ayar(); y.sesli = e.target.checked; kaydet(y);
+      if(y.sesli){ soyle('Sesli vakit uyarısı açıldı'); bildirimGoster('Site açıkken vakitler sesli söylenecek.'); }
+      vakitBildirimDugmesiGuncelle();
+    };
+  }
+  return { pencere, yenile, ayar, destek, planOlustur, sesliBaslat, soyle };
+})();
+function vakitBildirimDugmesiHtml(){
+  const a = VakitBildirim.ayar();
+  return `<button type="button" class="vakit-bildirim-btn${a.acik||a.sesli?' acik':''}" id="vakitBildirimBtn"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5a5 5 0 0 0-5 5v3.2L3.5 13.5h13L15 10.7V7.5a5 5 0 0 0-5-5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 16a2 2 0 0 0 4 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>${a.acik ? 'Vakit bildirimleri açık' : a.sesli ? 'Sesli vakit uyarısı açık' : 'Vakit bildirimi kur'}</button>`;
+}
+function vakitBildirimDugmesiGuncelle(){
+  const b = document.getElementById('vakitBildirimBtn'); if(!b) return;
+  b.outerHTML = vakitBildirimDugmesiHtml();
+  const y = document.getElementById('vakitBildirimBtn'); if(y) y.onclick = ()=> VakitBildirim.pencere();
+}
+
 function namazVaktiWidgetHtml(){
   const koordinat = AKTIF_KOORDINAT || ISTANBUL_KOORDINAT;
   const v = vakitHesapla(koordinat.lat, koordinat.lon, new Date(), aktifTz());
@@ -1974,7 +2355,8 @@ function namazVaktiWidgetHtml(){
   ];
   const konumNotu = KONUM_ISTANBUL_YEDEK ? `<div class="vakit-widget-not">Konumunuz algılanamadı, İstanbul vakitleri gösteriliyor. Aşağıdan ilinizi seçebilirsiniz.</div>` : '';
   const secenekler = [`<option value="__gps"${AKTIF_SEHIR?'':' selected'}>📍 Konumumu kullan</option>`]
-    .concat(ILLER.map(il=>il[0]).sort((a,b)=>a.localeCompare(b,'tr')).map(ad=>`<option value="${ad}"${AKTIF_SEHIR===ad?' selected':''}>${ad}</option>`)).join('');
+    .concat([`<optgroup label="Türkiye">`], ILLER.map(il=>il[0]).sort((a,b)=>a.localeCompare(b,'tr')).map(ad=>`<option value="${ad}"${AKTIF_SEHIR===ad?' selected':''}>${ad}</option>`), [`</optgroup><optgroup label="Orta Asya">`],
+      DIS_SEHIRLER.map(x=>`<option value="${x[0]}"${AKTIF_SEHIR===x[0]?' selected':''}>${x[0]} (${x[4]})</option>`), [`</optgroup>`]).join('');
   const konumSecimi = `<div class="vakit-konum"><label for="konumSec">Vakitler:</label><select id="konumSec" aria-label="Namaz vakitleri için il seçin">${secenekler}</select></div>`;
   return `<div class="vakit-widget">
     <div class="vakit-widget-baslik">Bugünün Namaz Vakitleri</div>
@@ -1984,6 +2366,7 @@ function namazVaktiWidgetHtml(){
     <div class="vakit-bilgi" id="vakitBilgi" aria-live="off">${vakitBilgisiHtml()}</div>
     ${konumNotu}
     ${konumSecimi}
+    ${vakitBildirimDugmesiHtml()}
   </div>`;
 }
 function renderAnaSayfa(){
@@ -2020,6 +2403,7 @@ function renderAnaSayfa(){
     ${namazVaktiWidgetHtml()}
     <div class="ana-kartlar">
       ${kaldiginizYerKartHtml()}
+      ${hatimKartHtml()}
       ${previewKart('Günün Duası', gununDuasi)}
       ${gununVirdiKartHtml(gununVirdiListe)}
       ${previewKart('Haftanın Virdi', haftaninVirdi)}
@@ -2038,11 +2422,14 @@ function renderAnaSayfa(){
   if(Topluluk.sonResimKartiDoldur) Topluluk.sonResimKartiDoldur(document.getElementById('sonResimYeri'));
   if(Topluluk.sohbetKartiDoldur) Topluluk.sohbetKartiDoldur(document.getElementById('sohbetYeri'));
   document.getElementById('anaZikirmatik').onclick = ()=> Zikirmatik.ac();
-  document.querySelectorAll('[data-git]').forEach(n=> n.onclick = ()=>{ location.hash = '#/' + n.dataset.git; });
+  document.querySelectorAll('[data-git]').forEach(n=> n.onclick = ()=> yolaGit(n.dataset.git));
   document.querySelectorAll('.yaklasan-satir').forEach(n=> n.onclick = ()=> itemAc('aylik', 20 + Number(n.dataset.ay)));
   anaSayfaDurumu = anaSayfaAnahtari();
   const sec = document.getElementById('konumSec');
   if(sec) sec.onchange = ()=> konumSecimiDegisti(sec.value);
+  const vbb = document.getElementById('vakitBildirimBtn');
+  if(vbb) vbb.onclick = ()=> VakitBildirim.pencere();
+  VakitBildirim.yenile();
   document.querySelectorAll('.ana-kart[data-group], .ana-kart-vird-satir[data-group]').forEach(card=>{
     card.onclick = ()=> itemAc(card.dataset.group, Number(card.dataset.no));
   });
@@ -2067,7 +2454,7 @@ function anaSayfaAnahtari(){
 setInterval(()=>{
   calStripRender();
   const vb = document.getElementById('vakitBilgi'); if(vb) vb.innerHTML = vakitBilgisiHtml();
-  if(activeSection==='anasayfa' && !location.hash.replace(/^#\/?/,'') && document.visibilityState==='visible'){
+  if(activeSection==='anasayfa' && !aktifYol() && document.visibilityState==='visible'){
     if(anaSayfaAnahtari() !== anaSayfaDurumu){
       const y = window.scrollY; renderAnaSayfa(); window.scrollTo({top:y});
     }
@@ -2255,28 +2642,250 @@ function renderHakkinda(){
     </div>
     ${footerHtml()}`;
 }
+/* ================= KUR'ÂN: KALDIĞIM YER VE HATİM HEDEFİ =================
+   Bilgiler yalnızca bu cihazda tutulur (em_kuran):
+   { isaret:{s,a,t}  → elle konan «kaldığım yer» işareti
+     son:{s,a,t}     → en son ekranda kalınan âyet (kendiliğinden)
+     hatim:{bas:'YYYY-MM-DD', gun:N} → devam eden hatim planı
+     hatimler:[{bas, bitis, gun}] → tamamlanan hatimler }
+   Hatim ilerlemesi harf sayısına göre ölçülür; böylece «günlük pay» uzun ve kısa sûrelerde de eşit olur. */
+const CUZ_BASLARI = [[1,1],[2,142],[2,253],[3,93],[4,24],[4,148],[5,82],[6,111],[7,88],[8,41],[9,93],[11,6],[12,53],[15,1],[17,1],[18,75],[21,1],[23,1],[25,21],[27,56],[29,46],[33,31],[36,28],[39,32],[41,47],[46,1],[51,31],[58,1],[67,1],[78,1]];
+function kuranKayit(){ return Object.assign({isaret:null, son:null, hatim:null, hatimler:[]}, jsonOku('em_kuran', {})); }
+function kuranKaydet(k){ jsonYaz('em_kuran', k); }
+let _kuranDizin = null;
+// Her âyetin sonuna kadarki toplam harf sayısı (sûre sırasıyla)
+function kuranDizini(){
+  if(_kuranDizin) return _kuranDizin;
+  const liste = []; let top = 0;
+  // Harf sayıları kuran-liste.js içinde hazır gelir (metin yüklenmeden hesaplanabilsin)
+  QURAN_DATA.surahs.forEach(s=>{
+    (s.harf||[]).forEach((n,i)=>{ top += n; liste.push({s:s.no, a:i+1, son:top}); });
+  });
+  const sira = {}; liste.forEach((x,i)=> sira[x.s+':'+x.a] = i);
+  return (_kuranDizin = {liste, toplam:top, sira});
+}
+function ayetSirasi(s, a){ const d = kuranDizini(); const i = d.sira[s+':'+a]; return i===undefined ? -1 : i; }
+function ayetSonu(s, a){ const d = kuranDizini(); const i = ayetSirasi(s,a); return i<0 ? 0 : d.liste[i].son; }
+// Verilen harf konumunu içeren âyet
+function konumdakiAyet(harf){
+  const l = kuranDizini().liste; let lo = 0, hi = l.length-1;
+  if(harf <= 0) return l[0];
+  while(lo < hi){ const m = (lo+hi)>>1; if(l[m].son >= harf) hi = m; else lo = m+1; }
+  return l[lo];
+}
+function cuzNo(s, a){ let c = 1; CUZ_BASLARI.forEach(([cs,ca],i)=>{ if(s>cs || (s===cs && a>=ca)) c = i+1; }); return c; }
+function sureAdi(no){ const s = QURAN_DATA.surahs.find(x=>x.no===no); return s ? s.tr : no; }
+function ayetEtiketi(x){ return `${sureAdi(x.s)} ${x.a}`; }
+function gunFarki(a, b){ return Math.round((new Date(b+'T12:00:00') - new Date(a+'T12:00:00'))/86400000); }
+
+// Hatim durumu: bugünkü pay, ilerleme, plana göre fark
+function hatimDurumu(){
+  const k = kuranKayit(); if(!k.hatim) return null;
+  const d = kuranDizini(), N = Math.max(1, k.hatim.gun|0);
+  const bugun = tarihAnahtari(new Date());
+  const gunNo = Math.min(N, Math.max(1, gunFarki(k.hatim.bas, bugun) + 1));
+  const okunan = k.isaret && k.isaret.h ? Math.min(d.toplam, ayetSonu(k.isaret.s, k.isaret.a)) : 0;
+  // Gün sonu: 30'u tam bölen planlarda (30, 15, 10, 6, 5, 3, 2, 1 gün) gerçek cüz sınırları, diğerlerinde harf sayısı
+  let paySon;
+  if(30 % N === 0){
+    const sonCuz = gunNo * 30 / N;
+    if(sonCuz >= 30) paySon = d.toplam;
+    else { const [cs, ca] = CUZ_BASLARI[sonCuz]; paySon = d.liste[ayetSirasi(cs, ca) - 1].son; }
+  } else paySon = d.toplam * gunNo / N;
+  // Bugünkü pay, kaldığınız yerin hemen sonrasından başlar (geride kalan kısım da dahil)
+  const payBasAyet = konumdakiAyet(okunan + 1), paySonAyet = konumdakiAyet(paySon);
+  const payCuz = Math.max(0, paySon - okunan) / d.toplam * 30;
+  const kalanAyet = okunan >= paySon ? 0 : (ayetSirasi(paySonAyet.s, paySonAyet.a) - (okunan ? ayetSirasi(k.isaret.s, k.isaret.a) : -1));
+  const oran = okunan / d.toplam;
+  // Önde: bugünkü payın da ötesinde okunan gün sayısı; geride: önceki günlerden kalan pay (gün olarak)
+  const onde = oran * N - gunNo, geride = (gunNo - 1) - oran * N;
+  const fark = onde >= 1 ? onde : geride >= 0.5 ? -geride : 0;
+  const gecikti = gunFarki(k.hatim.bas, bugun) + 1 > N && oran < 1;
+  return { k, N, gunNo, okunan, oran, payBasAyet, paySonAyet, kalanAyet, bugunTamam: okunan >= paySon, fark, gecikti,
+           gunlukCuz: 30 / N, payCuz };
+}
+function hatimPayYazisi(h){
+  if(h.bugunTamam) return 'Bugünkü payınızı tamamladınız';
+  const bas = h.payBasAyet, son = h.paySonAyet;
+  return bas.s===son.s ? `${sureAdi(bas.s)} ${bas.a}–${son.a}` : `${ayetEtiketi(bas)} – ${ayetEtiketi(son)}`;
+}
+function yuzdeYaz(o){ const y = o*100; return y > 0 && y < 10 ? Math.max(0.1, Math.floor(y*10)/10).toLocaleString('tr-TR') : String(Math.floor(y)); }
+function cuzYaz(x){ return x >= 0.95 ? (Math.round(x*10)/10).toLocaleString('tr-TR') + ' cüz' : Math.max(1, Math.round(x*20)) + ' sayfa'; }
+
+// Kaldığım yer işareti (elle). h: hatim ilerlemesine sayılsın mı (hep evet)
+function kuranIsaretKoy(s, a){
+  const k = kuranKayit();
+  k.isaret = {s, a, t:Date.now(), h:true};
+  kuranKaydet(k);
+  const son = QURAN_DATA.surahs[QURAN_DATA.surahs.length-1];
+  if(k.hatim && s===son.no && a===son.count){ hatimTamamlandi(); return; }
+  const h = hatimDurumu();
+  bildirimGoster(h ? `Kaldığınız yer: ${sureAdi(s)} ${a}. Hatim %${yuzdeYaz(h.oran)}${h.bugunTamam ? ' · bugünkü pay tamam ✓' : ''}` : `Kaldığınız yer işaretlendi: ${sureAdi(s)} ${a}`);
+}
+function hatimTamamlandi(){
+  const k = kuranKayit(); if(!k.hatim) return;
+  const bugun = tarihAnahtari(new Date());
+  k.hatimler = (k.hatimler||[]).concat([{bas:k.hatim.bas, bitis:bugun, gun:gunFarki(k.hatim.bas, bugun)+1}]);
+  k.hatim = null; k.isaret = null;
+  kuranKaydet(k);
+  hatimTebrik(k.hatimler.length);
+}
+function hatimTebrik(sayi){
+  const o = document.createElement('div');
+  o.className = 'hatim-tebrik-arka';
+  o.innerHTML = `<div class="hatim-tebrik" role="dialog" aria-modal="true" aria-labelledby="hatimTebrikBaslik">
+    <div class="hatim-tebrik-sus" aria-hidden="true">۞</div>
+    <h3 id="hatimTebrikBaslik">Hatminiz tamamlandı</h3>
+    <p>Allah kabul etsin; okuduğunuz her harfin sevâbını ihsân eylesin.</p>
+    <p class="hatim-tebrik-say">Bu cihazda tamamlanan ${sayi}. hatim</p>
+    <button type="button" class="tp-btn tp-btn-ana" data-kapat>Âmîn</button>
+  </div>`;
+  document.body.appendChild(o);
+  const kapat = ()=>{ o.remove(); if(activeSection==='kuran') renderKuran(); };
+  o.addEventListener('click', e=>{ if(e.target===o || e.target.closest('[data-kapat]')) kapat(); });
+  o.querySelector('[data-kapat]').focus();
+}
+
+// Kur'ân listesi üstündeki panel
+function kuranPaneliHtml(){
+  const k = kuranKayit(), h = hatimDurumu();
+  const yer = k.isaret || k.son;
+  const devam = yer ? `<button type="button" class="kp-devam" data-kuran-git="${yer.s}/${yer.a}">
+      <span class="kp-devam-ust">${k.isaret ? 'Kaldığınız yer' : 'En son okuduğunuz'}</span>
+      <span class="kp-devam-ad">${escapeHtml(sureAdi(yer.s))} Sûresi, ${yer.a}. âyet <span class="kp-cuz">· ${cuzNo(yer.s, yer.a)}. cüz</span></span>
+      <span class="kp-devam-ok" aria-hidden="true">Devam et ›</span>
+    </button>` : '';
+  const tamamlanan = (k.hatimler||[]).length;
+  if(!h){
+    return `<div class="kuran-panel">
+      ${devam}
+      <div class="kp-hatim kp-hatim-yeni">
+        <div class="kp-baslik"><span>Hatim hedefi</span>${tamamlanan ? `<span class="kp-rozet">${tamamlanan} hatim tamamlandı</span>` : ''}</div>
+        <p class="kp-aciklama">Kaç günde hatim etmek istediğinizi seçin; günlük payınızı âyet âyet hesaplayalım, ilerlemenizi takip edelim.</p>
+        <div class="kp-secenekler" role="group" aria-label="Hatim süresi">
+          ${[[30,'30 gün','günde 1 cüz'],[60,'60 gün','günde ½ cüz'],[15,'15 gün','günde 2 cüz'],[10,'10 gün','günde 3 cüz']].map(([g,a,b])=>`<button type="button" class="kp-secenek" data-hatim-gun="${g}"><b>${a}</b><span>${b}</span></button>`).join('')}
+        </div>
+        <div class="kp-ozel"><label for="kpGun">Başka süre:</label><input id="kpGun" type="number" min="1" max="365" inputmode="numeric" placeholder="gün"><button type="button" class="tp-btn" data-hatim-ozel>Başla</button></div>
+        <p class="kp-not">Okuduğunuz yeri, âyetlerin yanındaki <span class="kp-ikon" aria-hidden="true">${ISARET_IKONU}</span> ile işaretlersiniz; hatim ilerlemeniz buna göre hesaplanır.</p>
+      </div>
+    </div>`;
+  }
+  const yuzde = yuzdeYaz(h.oran);
+  const durum = h.gecikti ? `<span class="kp-durum geride">Planlanan süre doldu · kaldığınız yerden devam edin</span>`
+    : h.fark >= 1 ? `<span class="kp-durum onde">Plandan ${Math.floor(h.fark)} gün öndesiniz</span>`
+    : h.fark < 0 ? `<span class="kp-durum geride">Plandan ${Math.max(1, Math.round(-h.fark))} gün gerisiniz</span>`
+    : `<span class="kp-durum">Plana uygun gidiyorsunuz</span>`;
+  const R = 34, C = 2*Math.PI*R;
+  return `<div class="kuran-panel">
+    ${devam}
+    <div class="kp-hatim">
+      <div class="kp-baslik"><span>Hatim · ${h.N} günlük plan</span><span class="kp-gun">${h.gunNo}. gün</span></div>
+      <div class="kp-govde">
+        <svg class="kp-halka" viewBox="0 0 80 80" role="img" aria-label="Hatim ilerlemesi yüzde ${yuzde}"><circle cx="40" cy="40" r="${R}" class="kp-halka-arka"/><circle cx="40" cy="40" r="${R}" class="kp-halka-on" style="stroke-dasharray:${C};stroke-dashoffset:${C*(1-h.oran)}"/><text x="40" y="45" text-anchor="middle">%${yuzde}</text></svg>
+        <div class="kp-bilgi">
+          <div class="kp-pay-ust">Bugünkü payınız ${h.bugunTamam ? '' : `<small>(≈ ${cuzYaz(h.payCuz)}${h.fark < 0 ? ', geride kalan dahil' : ''})</small>`}</div>
+          <div class="kp-pay${h.bugunTamam?' tamam':''}">${h.bugunTamam ? '✓ ' : ''}${escapeHtml(hatimPayYazisi(h))}</div>
+          ${h.bugunTamam ? '' : `<div class="kp-kalan">${h.kalanAyet} âyet kaldı</div>`}
+          ${durum}
+        </div>
+      </div>
+      <div class="kp-alt">
+        ${h.bugunTamam ? '' : `<button type="button" class="tp-btn tp-btn-ana" data-kuran-git="${h.payBasAyet.s}/${h.payBasAyet.a}">Bugünkü paya başla</button>`}
+        <button type="button" class="tp-link" data-hatim-bitir>Planı bırak</button>
+        ${tamamlanan ? `<span class="kp-rozet">${tamamlanan} hatim tamamlandı</span>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+function kuranPaneliBagla(kok){
+  kok.querySelectorAll('[data-kuran-git]').forEach(b=> b.onclick = ()=>{ const [s,a] = b.dataset.kuranGit.split('/').map(Number); const sure = QURAN_DATA.surahs.find(x=>x.no===s); if(sure) renderSurah(sure, a); });
+  const baslat = (gun)=>{
+    gun = Math.max(1, Math.min(365, gun|0)); if(!gun) return;
+    const k = kuranKayit();
+    k.hatim = {bas:tarihAnahtari(new Date()), gun};
+    // Önceki işaret varsa hatim baştan başlar; okunan yer sıfırlanır
+    k.isaret = null;
+    kuranKaydet(k);
+    bildirimGoster(`${gun} günlük hatim planınız başladı. Allah kolaylık versin.`);
+    renderKuran();
+  };
+  kok.querySelectorAll('[data-hatim-gun]').forEach(b=> b.onclick = ()=> baslat(Number(b.dataset.hatimGun)));
+  const oz = kok.querySelector('[data-hatim-ozel]');
+  if(oz) oz.onclick = ()=>{ const v = Number(kok.querySelector('#kpGun').value); if(!v){ bildirimGoster('Lütfen gün sayısını yazın.'); return; } baslat(v); };
+  const bit = kok.querySelector('[data-hatim-bitir]');
+  if(bit) bit.onclick = ()=>{
+    if(!confirm('Hatim planınız bırakılsın mı? Kaldığınız yer işareti korunur.')) return;
+    const k = kuranKayit(); k.hatim = null; if(k.isaret) k.isaret.h = false; kuranKaydet(k); renderKuran();
+  };
+}
+// Ana sayfa kartı
+function hatimKartHtml(){
+  const h = hatimDurumu();
+  if(h) return `<div class="ana-kart ana-kart-hatim" data-git="kuran"><div class="ana-kart-baslik">Hatim · %${yuzdeYaz(h.oran)}</div><div class="ana-kart-isim">${h.bugunTamam ? '✓ Bugünkü pay tamam' : escapeHtml(hatimPayYazisi(h))}</div><div class="ana-hatim-cubuk"><i style="width:${Math.max(2, Math.floor(h.oran*100))}%"></i></div></div>`;
+  const k = kuranKayit(), yer = k.isaret || k.son;
+  if(yer) return `<div class="ana-kart" data-git="kuran/${yer.s}/${yer.a}"><div class="ana-kart-baslik">Kur'ân · kaldığınız yer</div><div class="ana-kart-isim">${escapeHtml(sureAdi(yer.s))} ${yer.a}</div></div>`;
+  return '';
+}
+const ISARET_IKONU = `<svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5.5 3h9a.5.5 0 0 1 .5.5V17l-5-3.2L5 17V3.5a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+
 function renderKuran(){
   setRoute('kuran');
   document.getElementById('content').innerHTML = `
     <div class="crumb"><b>Kur'ân-ı Kerîm</b></div>
-    <div class="fihrist-section">
+    ${kuranPaneliHtml()}
+    <div class="evrad-sekmeler kuran-sekmeler" role="tablist" aria-label="Kur'ân görünümü">
+      <button type="button" role="tab" class="evrad-sekme${_kuranSekme==='sure'?' aktif':''}" aria-selected="${_kuranSekme==='sure'}" data-kuran-sekme="sure">Sûreler</button>
+      <button type="button" role="tab" class="evrad-sekme${_kuranSekme==='cuz'?' aktif':''}" aria-selected="${_kuranSekme==='cuz'}" data-kuran-sekme="cuz">Cüzler</button>
+    </div>
+    ${_kuranSekme==='cuz' ? cuzListesiHtml() : `<div class="fihrist-section">
       <h4>114 Sûre</h4>
       ${QURAN_DATA.surahs.map(s=>`
         <div class="fihrist-row" data-no="${s.no}">
           <span class="fr-no">${s.no}</span><span class="fr-title">${s.tr} <span class="arabic" style="font-size:1.05rem; display:inline;">${s.ar}</span> <span style="font-family:'Salavat','Inter',sans-serif; font-size:11.5px; color:var(--ink-soft);">— ${s.count} âyet</span></span>
-          <span class="fr-dot ${QURAN_DATA.content[s.no]?'ready':'pending'}"></span>
+          <span class="fr-dot ${s.count?'ready':'pending'}"></span>
         </div>`).join('')}
-    </div>
+    </div>`}
     ${footerHtml()}`;
-  document.querySelectorAll('.fihrist-row').forEach(row=>{
+  document.querySelectorAll('.fihrist-row[data-no]').forEach(row=>{
     row.onclick = ()=>{
       const s = QURAN_DATA.surahs.find(x=>x.no===Number(row.dataset.no));
       renderSurah(s);
     };
   });
+  document.querySelectorAll('.fihrist-row[data-cuz]').forEach(row=> row.onclick = ()=> renderCuz(Number(row.dataset.cuz)));
+  document.querySelectorAll('[data-kuran-sekme]').forEach(b=> b.onclick = ()=>{ _kuranSekme = b.dataset.kuranSekme; const y = window.scrollY; renderKuran(); window.scrollTo({top:y}); });
+  kuranPaneliBagla(document.getElementById('content'));
 }
-function renderSurah(s){
-  setRoute('kuran/'+s.no);
+// Kur'ân metni (1,3 MB) ilk açılışta yüklenmez; bir sûre ya da cüz açılınca bir kez indirilir.
+let _kuranYukleme = null;
+function kuranMetniHazir(){ return QURAN_DATA.content[1] !== undefined; }
+function kuranMetniYukle(){
+  if(kuranMetniHazir()) return Promise.resolve();
+  return _kuranYukleme || (_kuranYukleme = new Promise((ok, ret)=>{
+    const sc = document.createElement('script');
+    sc.src = 'data/quran-data.js';
+    sc.onload = ()=> kuranMetniHazir() ? ok() : ret();
+    sc.onerror = ()=>{ sc.remove(); _kuranYukleme = null; ret(); };
+    document.head.appendChild(sc);
+  }));
+}
+// Metin yoksa bekleme ekranı gösterir, gelince «devam»ı çağırır (bu arada başka sayfaya geçildiyse çağırmaz)
+function kuranMetniniBekle(baslik, devam){
+  const c = document.getElementById('content'), yol = aktifYol();
+  c.innerHTML = `
+    <div class="back-bar" id="backBar"><button class="back-btn" id="quranBack">‹ Kur'ân-ı Kerîm</button><span class="back-current">${baslik}</span></div>
+    <div class="empty-card" id="kuranBekle" aria-busy="true"><div class="glyph">﴾ ﴿</div><h2>${baslik}</h2><p>Kur'ân-ı Kerîm metni yükleniyor…</p></div>`;
+  document.getElementById('quranBack').onclick = ()=> goSection('kuran');
+  kuranMetniYukle().then(()=>{ if(aktifYol() === yol) devam(); }, ()=>{
+    const k = document.getElementById('kuranBekle'); if(!k || aktifYol() !== yol) return;
+    k.removeAttribute('aria-busy');
+    k.innerHTML = `<div class="glyph">﴾ ﴿</div><h2>${baslik}</h2><p>Metin yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.</p><button type="button" class="tp-link" id="kuranTekrar">Tekrar dene</button>`;
+    document.getElementById('kuranTekrar').onclick = ()=> kuranMetniniBekle(baslik, devam);
+  });
+}
+function renderSurah(s, odakAyet){
+  setRoute('kuran/'+s.no + (odakAyet ? '/'+odakAyet : ''));
+  if(!kuranMetniHazir()){ kuranMetniniBekle(`${s.no}. ${s.tr} Sûresi`, ()=> renderSurah(s, odakAyet)); return; }
   const ayahs = QURAN_DATA.content[s.no];
   const c = document.getElementById('content');
   if(!ayahs){
@@ -2288,9 +2897,12 @@ function renderSurah(s){
     window.scrollTo({top:0});
     return;
   }
+  const onceki = QURAN_DATA.surahs.find(x=>x.no===s.no-1), sonraki = QURAN_DATA.surahs.find(x=>x.no===s.no+1);
   let html = `
-    <div class="back-bar" id="backBar"><button class="back-btn" id="quranBack">‹ Kur'ân-ı Kerîm</button><span class="back-current">${s.no}. ${s.tr}</span></div>
+    <div class="back-bar" id="backBar"><button class="back-btn" id="quranBack">‹ Kur'ân-ı Kerîm</button><span class="back-current">${s.no}. ${s.tr}</span>
+      <span class="sure-oklar">${onceki ? `<button type="button" class="sure-ok" data-sure-git="${onceki.no}" aria-label="Önceki sûre: ${onceki.tr}" title="Önceki sûre: ${onceki.tr}">‹</button>` : ''}${sonraki ? `<button type="button" class="sure-ok" data-sure-git="${sonraki.no}" aria-label="Sonraki sûre: ${sonraki.tr}" title="Sonraki sûre: ${sonraki.tr}">›</button>` : ''}</span></div>
     <div class="vird-header"><h2>${s.no}. ${s.tr} Sûresi</h2><div class="arabic" style="font-size:1.4rem;">${s.ar}</div></div>
+    <div id="kuranHatimSerit"></div>
     <div id="kuranKariler"></div>
     <div class="vird-toolbar kuran-arac" id="okumaAraclari">
       <div class="size-toggle" role="group" aria-label="Yazı boyutu">
@@ -2308,14 +2920,20 @@ function renderSurah(s){
     html += `<div class="flow-entry" id="ayet-besmele"><div class="arabic autoalign" style="text-align:center;">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّح۪يمِ</div></div>`;
   }
   ayahs.forEach((ar,i)=>{
-    html += `<div class="flow-entry" id="ayet-${i+1}">
-      <div class="flow-head"><button type="button" class="flow-num ayet-dinle-btn" data-ayet-dinle="${i+1}" title="Bu âyetten itibaren dinle" aria-label="${i+1}. âyetten itibaren dinle">${i+1}.</button></div>
+    html += `<div class="flow-entry" id="ayet-${i+1}" data-s="${s.no}" data-a="${i+1}">
+      <div class="flow-head"><button type="button" class="flow-num ayet-dinle-btn" data-ayet-dinle="${i+1}" title="Bu âyetten itibaren dinle" aria-label="${i+1}. âyetten itibaren dinle">${i+1}.</button><button type="button" class="ayet-isaret" data-isaret="${s.no}:${i+1}" title="Kaldığım yer olarak işaretle" aria-label="${i+1}. âyeti kaldığım yer olarak işaretle">${ISARET_IKONU}</button></div>
       <div class="arabic autoalign">${ar}</div>
     </div>`;
   });
-  html += `</div>` + footerHtml();
+  html += `</div>
+    <div id="kuranSureSonu"></div>
+    <nav class="sure-gezinme" aria-label="Sûreler arasında geçiş">
+      ${onceki ? `<button type="button" class="sure-gez" data-sure-git="${onceki.no}"><span>‹ Önceki sûre</span><b>${onceki.no}. ${onceki.tr}</b></button>` : '<span></span>'}
+      ${sonraki ? `<button type="button" class="sure-gez sonraki" data-sure-git="${sonraki.no}"><span>Sonraki sûre ›</span><b>${sonraki.no}. ${sonraki.tr}</b></button>` : '<span></span>'}
+    </nav>` + footerHtml();
   c.innerHTML = html;
   document.getElementById('quranBack').onclick = ()=> goSection('kuran');
+  c.querySelectorAll('[data-sure-git]').forEach(b=> b.onclick = ()=>{ const x = QURAN_DATA.surahs.find(y=>y.no===Number(b.dataset.sureGit)); if(x) renderSurah(x); });
   document.getElementById('sizeMinus').onclick = ()=> changeDuaScale(-0.1);
   document.getElementById('sizePlus').onclick = ()=> changeDuaScale(0.1);
   document.getElementById('ekranBtn').onclick = ()=> EkranAcik.degistir();
@@ -2326,9 +2944,168 @@ function renderSurah(s){
   EkranAcik.uygula();
   aracCubuguKonumu();
   if(typeof KuranDinle!=='undefined') KuranDinle.sayfaHazirla(s);
+  kuranOkumaIsaretleri({ yol:'kuran/'+s.no, son:{s:s.no, a:s.count}, bitti:`${s.tr} Sûresi bitti`,
+    sonraki: sonraki ? { ad:`${sonraki.tr} Sûresi`, yonelme:`${sonraki.tr} Sûresi'ne`, sureNo:sonraki.no, git:()=> renderSurah(sonraki, 1) } : null });
   requestAnimationFrame(adjustTextAlignment);
-  window.scrollTo({top:0});
+  if(odakAyet){
+    requestAnimationFrame(()=>{ const n = document.getElementById('ayet-'+odakAyet); if(n){ n.scrollIntoView({block:'center'}); n.classList.add('flash'); setTimeout(()=> n.classList.remove('flash'), 1600); } else window.scrollTo({top:0}); });
+  } else window.scrollTo({top:0});
 }
+// Okuma sayfasında (sûre ya da cüz): işaret düğmeleri, bugünkü payın vurgusu, hatim şeridi, bölüm sonu geçişi
+// ve ekranda kalınan yerin kaydı. Âyet satırları data-s / data-a öznitelikleri taşır.
+// g = { yol, son:{s,a} (görünümün son âyeti), bitti:'Fâtiha Sûresi bitti', sonraki:{ad, yonelme, git()} | null }
+function kuranOkumaIsaretleri(g){
+  const girdi = (s, a)=> document.querySelector(`.flow-entry[data-s="${s}"][data-a="${a}"]`);
+  const ciz = ()=>{
+    const k = kuranKayit(), h = hatimDurumu();
+    document.querySelectorAll('.flow-entry.isaretli, .flow-entry.bugunku-pay').forEach(e=> e.classList.remove('isaretli','bugunku-pay'));
+    if(k.isaret){ const e = girdi(k.isaret.s, k.isaret.a); if(e) e.classList.add('isaretli'); }
+    const serit = document.getElementById('kuranHatimSerit');
+    if(h && serit){
+      if(!h.bugunTamam){
+        const bas = ayetSirasi(h.payBasAyet.s, h.payBasAyet.a), son = ayetSirasi(h.paySonAyet.s, h.paySonAyet.a);
+        document.querySelectorAll('.flow-entry[data-a]').forEach(e=>{ const x = ayetSirasi(+e.dataset.s, +e.dataset.a); if(x>=bas && x<=son) e.classList.add('bugunku-pay'); });
+      }
+      serit.innerHTML = `<button type="button" class="hatim-serit" data-hatim-git>
+        <span class="hatim-serit-sol"><b>Hatim %${yuzdeYaz(h.oran)}</b> · ${h.bugunTamam ? '✓ bugünkü pay tamam' : 'bugünkü pay: ' + escapeHtml(hatimPayYazisi(h))}</span>
+        <span class="hatim-serit-cubuk"><i style="width:${Math.max(2, Math.floor(h.oran*100))}%"></i></span></button>`;
+      serit.querySelector('[data-hatim-git]').onclick = ()=> goSection('kuran');
+    } else if(serit) serit.innerHTML = '';
+    // Bugünkü payın bittiği âyetin altına ayraç
+    document.querySelectorAll('.kuran-pay-son').forEach(e=> e.remove());
+    if(h && !h.bugunTamam){
+      const e = girdi(h.paySonAyet.s, h.paySonAyet.a);
+      if(e){
+        e.insertAdjacentHTML('afterend', `<div class="kuran-pay-son"><span>Bugünkü payınız burada bitiyor</span>
+          <button type="button" class="tp-btn tp-btn-ana" data-pay-bitir>✓ Buraya kadar okudum</button></div>`);
+        document.querySelector('[data-pay-bitir]').onclick = ()=>{ kuranIsaretKoy(h.paySonAyet.s, h.paySonAyet.a); ciz(); };
+      }
+    }
+    // Bölüm sonu: pay sonraki bölümle devam ediyorsa okunanı işaretleyip geçme düğmesi
+    const sonKutu = document.getElementById('kuranSureSonu');
+    if(sonKutu){
+      sonKutu.innerHTML = '';
+      const sonSira = ayetSirasi(g.son.s, g.son.a);
+      if(h && !h.bugunTamam && g.sonraki && sonSira < ayetSirasi(h.paySonAyet.s, h.paySonAyet.a) && sonSira >= ayetSirasi(h.payBasAyet.s, h.payBasAyet.a)){
+        const devamYeri = h.paySonAyet.s===g.son.s+1 && g.sonraki.sureNo===h.paySonAyet.s ? ` (${h.paySonAyet.a}. âyete kadar)` : '';
+        sonKutu.innerHTML = `<div class="kuran-devam-kart">
+          <div class="kdk-ust">${escapeHtml(g.bitti)}</div>
+          <div class="kdk-metin">Bugünkü payınız <b>${escapeHtml(g.sonraki.ad)}</b> ile devam ediyor${devamYeri}.</div>
+          <button type="button" class="tp-btn tp-btn-ana" data-sure-okundu>Okudum, ${escapeHtml(g.sonraki.yonelme)} geç ›</button>
+        </div>`;
+        sonKutu.querySelector('[data-sure-okundu]').onclick = ()=>{
+          const k = kuranKayit();
+          if(!k.isaret || !k.isaret.h || ayetSirasi(k.isaret.s, k.isaret.a) < sonSira){ k.isaret = {s:g.son.s, a:g.son.a, t:Date.now(), h:true}; kuranKaydet(k); }
+          g.sonraki.git();
+        };
+      }
+    }
+  };
+  ciz();
+  document.querySelectorAll('[data-isaret]').forEach(b=> b.onclick = (e)=>{
+    e.stopPropagation();
+    const [s, a] = b.dataset.isaret.split(':').map(Number);
+    kuranIsaretKoy(s, a);
+    if(document.getElementById('content').contains(b)) ciz();
+  });
+  // Ekranda kalınan âyeti kaydet (elle işaret yoksa «En son okuduğunuz» olarak görünür)
+  window.removeEventListener('scroll', _kuranKonumIzleyici);
+  let zz = null;
+  _kuranKonumIzleyici = ()=>{
+    clearTimeout(zz);
+    zz = setTimeout(()=>{
+      if(!aktifYol().startsWith(g.yol)){ window.removeEventListener('scroll', _kuranKonumIzleyici); return; }
+      for(const e of document.querySelectorAll('.flow-entry[data-a]')){ if(e.getBoundingClientRect().bottom > 140){ const k = kuranKayit(); k.son = {s:+e.dataset.s, a:+e.dataset.a, t:Date.now()}; kuranKaydet(k); break; } }
+    }, 900);
+  };
+  window.addEventListener('scroll', _kuranKonumIzleyici, {passive:true});
+}
+let _kuranKonumIzleyici = null;
+
+/* ---------------- Cüzler ---------------- */
+function cuzSiniri(no){   // [ilk âyet, son âyet] → {s,a}
+  const [bs, ba] = CUZ_BASLARI[no-1];
+  let son;
+  if(no >= 30){ const s = QURAN_DATA.surahs[QURAN_DATA.surahs.length-1]; son = {s:s.no, a:s.count}; }
+  else { const l = kuranDizini().liste; son = l[ayetSirasi(...CUZ_BASLARI[no]) - 1]; son = {s:son.s, a:son.a}; }
+  return { bas:{s:bs, a:ba}, son };
+}
+function cuzListesiHtml(){
+  const k = kuranKayit(), isaret = k.isaret || k.son;
+  const isaretCuz = isaret ? cuzNo(isaret.s, isaret.a) : 0;
+  return `<div class="fihrist-section cuz-listesi">${Array.from({length:30}, (_,i)=>{
+    const no = i+1, c = cuzSiniri(no);
+    return `<div class="fihrist-row" data-cuz="${no}">
+      <span class="fr-no">${no}</span>
+      <span class="fr-title">${no}. Cüz <span class="cuz-aralik">${escapeHtml(sureAdi(c.bas.s))} ${c.bas.a} – ${escapeHtml(sureAdi(c.son.s))} ${c.son.a}</span></span>
+      ${no===isaretCuz ? `<span class="cuz-burada" title="Kaldığınız yer bu cüzde">${ISARET_IKONU}</span>` : ''}
+    </div>`;
+  }).join('')}</div>`;
+}
+function renderCuz(no, odak){
+  no = Math.max(1, Math.min(30, no|0));
+  setRoute('kuran/cuz/'+no + (odak ? '/'+odak.s+'/'+odak.a : ''));
+  if(!kuranMetniHazir()){ kuranMetniniBekle(`${no}. Cüz`, ()=> renderCuz(no, odak)); return; }
+  const c = document.getElementById('content');
+  const sinir = cuzSiniri(no), basSira = ayetSirasi(sinir.bas.s, sinir.bas.a), sonSira = ayetSirasi(sinir.son.s, sinir.son.a);
+  const liste = kuranDizini().liste.slice(basSira, sonSira+1);
+  let html = `
+    <div class="back-bar" id="backBar"><button class="back-btn" id="quranBack">‹ Kur'ân-ı Kerîm</button><span class="back-current">${no}. Cüz</span>
+      <span class="sure-oklar">${no>1 ? `<button type="button" class="sure-ok" data-cuz-git="${no-1}" aria-label="Önceki cüz" title="${no-1}. cüz">‹</button>` : ''}${no<30 ? `<button type="button" class="sure-ok" data-cuz-git="${no+1}" aria-label="Sonraki cüz" title="${no+1}. cüz">›</button>` : ''}</span></div>
+    <div class="vird-header"><h2>${no}. Cüz</h2><div class="cuz-alt-baslik">${escapeHtml(sureAdi(sinir.bas.s))} ${sinir.bas.a} – ${escapeHtml(sureAdi(sinir.son.s))} ${sinir.son.a}</div></div>
+    <div id="kuranHatimSerit"></div>
+    <div class="vird-toolbar kuran-arac" id="okumaAraclari">
+      <div class="size-toggle" role="group" aria-label="Yazı boyutu">
+        <button id="sizeMinus" title="Metni küçült" aria-label="Metni küçült">A−</button>
+        <button id="sizePlus" title="Metni büyüt" aria-label="Metni büyüt">A+</button>
+      </div>
+      <div class="arac-sag">
+        <button type="button" class="arac-btn" id="geceBtn" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16.5 12.3A7 7 0 0 1 7.7 3.5a7 7 0 1 0 8.8 8.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="arac-yazi">Gece</span></button>
+        <button type="button" class="arac-btn" id="ekranBtn" aria-pressed="false" title="Okurken ekranı açık tut"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="3.4" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="arac-yazi">Ekran açık</span></button>
+      </div>
+    </div>
+    <div class="flow-surface kitap">`;
+  let sonSure = 0;
+  liste.forEach(x=>{
+    if(x.s !== sonSure){
+      const sure = QURAN_DATA.surahs.find(y=>y.no===x.s);
+      html += `<div class="flow-bolum-title cuz-sure-basligi"><button type="button" class="cuz-sure-git" data-sure-git="${x.s}" title="${escapeHtml(sure.tr)} Sûresi'ni ayrı aç (dinleme için)"><span>${x.s}. ${escapeHtml(sure.tr)} Sûresi</span></button></div>`;
+      if(x.a===1 && x.s!==1 && x.s!==9) html += `<div class="flow-entry"><div class="arabic autoalign" style="text-align:center;">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّح۪يمِ</div></div>`;
+      sonSure = x.s;
+    }
+    html += `<div class="flow-entry" id="c-ayet-${x.s}-${x.a}" data-s="${x.s}" data-a="${x.a}">
+      <div class="flow-head"><span class="flow-num">${x.a}.</span><button type="button" class="ayet-isaret" data-isaret="${x.s}:${x.a}" title="Kaldığım yer olarak işaretle" aria-label="${escapeHtml(sureAdi(x.s))} ${x.a}. âyeti kaldığım yer olarak işaretle">${ISARET_IKONU}</button></div>
+      <div class="arabic autoalign">${QURAN_DATA.content[x.s][x.a-1]}</div>
+    </div>`;
+  });
+  html += `</div>
+    <div id="kuranSureSonu"></div>
+    <nav class="sure-gezinme" aria-label="Cüzler arasında geçiş">
+      ${no>1 ? `<button type="button" class="sure-gez" data-cuz-git="${no-1}"><span>‹ Önceki cüz</span><b>${no-1}. Cüz</b></button>` : '<span></span>'}
+      ${no<30 ? `<button type="button" class="sure-gez sonraki" data-cuz-git="${no+1}"><span>Sonraki cüz ›</span><b>${no+1}. Cüz</b></button>` : '<span></span>'}
+    </nav>` + footerHtml();
+  c.innerHTML = html;
+  document.getElementById('quranBack').onclick = ()=>{ _kuranSekme = 'cuz'; goSection('kuran'); };
+  c.querySelectorAll('[data-cuz-git]').forEach(b=> b.onclick = ()=> renderCuz(Number(b.dataset.cuzGit)));
+  c.querySelectorAll('[data-sure-git]').forEach(b=> b.onclick = ()=>{ const x = QURAN_DATA.surahs.find(y=>y.no===Number(b.dataset.sureGit)); if(x) renderSurah(x); });
+  document.getElementById('sizeMinus').onclick = ()=> changeDuaScale(-0.1);
+  document.getElementById('sizePlus').onclick = ()=> changeDuaScale(0.1);
+  document.getElementById('ekranBtn').onclick = ()=> EkranAcik.degistir();
+  const gece = document.getElementById('geceBtn');
+  const geceGuncelle = ()=>{ const k = aktifTema()==='dark'; gece.classList.toggle('aktif', k); gece.setAttribute('aria-pressed', String(k)); gece.title = k ? 'Gündüz görünümüne geç' : 'Gece görünümüne geç'; };
+  gece.onclick = ()=>{ temaDegistir(); geceGuncelle(); };
+  geceGuncelle();
+  EkranAcik.uygula();
+  aracCubuguKonumu();
+  kuranOkumaIsaretleri({ yol:'kuran/cuz/'+no, son:sinir.son, bitti:`${no}. Cüz bitti`,
+    sonraki: no<30 ? { ad:`${no+1}. Cüz`, yonelme:`${no+1}. Cüz'e`, git:()=> renderCuz(no+1) } : null });
+  requestAnimationFrame(adjustTextAlignment);
+  if(odak){
+    requestAnimationFrame(()=>{ const n = document.getElementById(`c-ayet-${odak.s}-${odak.a}`); if(n){ n.scrollIntoView({block:'center'}); n.classList.add('flash'); setTimeout(()=> n.classList.remove('flash'), 1600); } else window.scrollTo({top:0}); });
+  } else window.scrollTo({top:0});
+}
+let _kuranSekme = 'sure';
+
 function renderIletisim(){
   setRoute('iletisim');
   document.getElementById('content').innerHTML = `
@@ -2350,7 +3127,7 @@ function renderIletisim(){
           <textarea id="contactMessage" name="contactMessage" rows="5" placeholder="Yazmak istediğiniz..." required></textarea>
         </div>
         <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" style="position:absolute; left:-9999px;" aria-hidden="true">
-        <label class="kvkk-onay"><input type="checkbox" id="contactKvkk" name="contactKvkk" required> <span><a href="#/gizlilik">Kişisel Verilerin Korunması Aydınlatma Metni</a>'ni okudum; mesajıma cevap verilebilmesi için isim, e-posta ve mesajımın işlenmesini kabul ediyorum.</span></label>
+        <label class="kvkk-onay"><input type="checkbox" id="contactKvkk" name="contactKvkk" required> <span><a href="/gizlilik">Kişisel Verilerin Korunması Aydınlatma Metni</a>'ni okudum; mesajıma cevap verilebilmesi için isim, e-posta ve mesajımın işlenmesini kabul ediyorum.</span></label>
         ${typeof TURNSTILE_SITE_ANAHTARI!=='undefined' && TURNSTILE_SITE_ANAHTARI && TOPLULUK_API ? '<div class="iletisim-robot" id="contactRobot"></div>' : ''}
         <button type="submit" class="form-submit-btn" id="contactSubmit">Gönder</button>
         <span class="form-note" id="contactNote" role="status"></span>
@@ -2413,7 +3190,7 @@ function renderIletisim(){
 function footerHtml(){
   return `<footer class="site-footer">
     <div class="footer-not">Bu site, Cübbeli Ahmet Hocaefendi'nin (Sellemehullâh) eser ve beyânlarından şahsî gayretle derlenmiş gönüllü bir çalışmadır; Hocaefendi'nin veya bağlı kurumların resmî sitesi değildir.</div>
-    <div class="footer-baglantilar"><a href="#/gizlilik">Gizlilik ve Kullanım Şartları</a><span class="cal-sep">·</span><a href="#/iletisim">İletişim</a>${window.UYGULAMA_ICI ? '' : '<span class="cal-sep">·</span><a href="#/uygulama">📱 Uygulamayı İndir</a>'}</div>
+    <div class="footer-baglantilar"><a href="/gizlilik">Gizlilik ve Kullanım Şartları</a><span class="cal-sep">·</span><a href="/iletisim">İletişim</a>${window.UYGULAMA_ICI ? '' : '<span class="cal-sep">·</span><a href="/uygulama">📱 Uygulamayı İndir</a>'}</div>
     © ${new Date().getFullYear()} Evrâd-ı Mahmûdiyye Külliyâtı. Tüm hakları saklıdır.
   </footer>`;
 }
@@ -2433,14 +3210,14 @@ function renderFavoriler(){
     ${footerHtml()}`;
   document.querySelectorAll('.fav-satir').forEach(n=> n.onclick = (e)=>{
     if(e.target.closest('[data-fav-sil]')){ favoriDegistir(n.dataset.git); renderFavoriler(); return; }
-    location.hash = '#/' + n.dataset.git;
+    yolaGit(n.dataset.git);
   });
 }
 
 /* ================= GİZLİLİK VE KULLANIM ŞARTLARI ================= */
 function renderGizlilik(){
   setRoute('gizlilik');
-  const iletisim = ILETISIM_EPOSTA ? `<a href="mailto:${ILETISIM_EPOSTA}">${ILETISIM_EPOSTA}</a>` : `<a href="#/iletisim">İletişim</a> sayfası`;
+  const iletisim = ILETISIM_EPOSTA ? `<a href="mailto:${ILETISIM_EPOSTA}">${ILETISIM_EPOSTA}</a>` : `<a href="/iletisim">İletişim</a> sayfası`;
   document.getElementById('content').innerHTML = `
     <div class="hero-card article-body">
       <span class="eyebrow">Gizlilik ve Kullanım Şartları</span>
@@ -2450,6 +3227,7 @@ function renderGizlilik(){
       <h3 class="article-heading">1. Üye olmadan kullanım</h3>
       <p class="article-p">Siteyi üye olmadan kullanabilirsiniz. Bu durumda sizden herhangi bir kişisel veri toplanmaz. Yazı boyutu, tema, seçtiğiniz il, favorileriniz ve okuma takibiniz gibi tercihler <b>yalnızca sizin cihazınızda</b> (tarayıcının yerel hafızasında) saklanır; bize gönderilmez. Tarayıcı verilerini sildiğinizde bu tercihler de silinir.</p>
       <p class="article-p">Konumunuz, sadece namaz vakitlerini hesaplamak için ve izin verirseniz tarayıcınızda kullanılır; hiçbir yere gönderilmez ve kaydedilmez.</p>
+      <p class="article-p">Namaz vakti bildirimlerini açarsanız, cihazınızın bildirim adresi ve seçtiğiniz vakitlerin saatleri (önümüzdeki 30 gün için) sunucumuzda tutulur; konumunuz gönderilmez. Bildirimleri kapattığınızda bu bilgiler silinir.</p>
 
       <h3 class="article-heading">2. Üyelik ve yorumlar</h3>
       <p class="article-p">«Yazılar» bölümünde yorum yapmak için üye olmanız gerekir. Üyelikte adınız (görünecek isim), e-posta adresiniz ve yazdığınız yorumlar işlenir. Bu veriler; üyelik hizmetinin sağlanması, yorumların yayınlanması ve kötüye kullanımın önlenmesi amaçlarıyla, KVKK'nın 5. maddesindeki «sözleşmenin ifası» ve «meşrû menfaat» hukukî sebeplerine dayanılarak işlenir.</p>
@@ -3303,11 +4081,14 @@ document.getElementById('zikirmatikBtn').onclick = ()=> Zikirmatik.ac();
 aramaCipleriniCiz();
 buildTopnav();
 calStripRender();
-konumBelirleVeBaslat(()=>{ calStripRender(); if(activeSection==='anasayfa' && !location.hash.replace(/^#\/?/,'')) renderAnaSayfa(); });
+konumBelirleVeBaslat(()=>{ calStripRender(); if(activeSection==='anasayfa' && !aktifYol()) renderAnaSayfa(); });
+if(!DOSYA_MODU && /^#\//.test(location.hash)){ try{ history.replaceState(null, '', '/' + location.hash.slice(2)); }catch(e){} }
+sonIslenenRota = rotaAnahtari();
 route();
 erisilebilirlikUygula();
 
 /* Çevrimdışı kullanım (yalnızca sitede yayındayken; dosyadan açıldığında çalışmaz) */
+try{ VakitBildirim.sesliBaslat(); }catch(e){}
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.UYGULAMA_ICI){
   window.addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
   // Yeni sürüm devreye girince sayfayı bir kez yenile (eski ve yeni dosyalar karışmasın)

@@ -28,7 +28,7 @@ const Uygulama = (()=>{
       istem = null; dugmeleriGuncelle();
       return;
     }
-    if(location.hash !== '#/uygulama') { location.hash = '#/uygulama'; setTimeout(()=> adimaGit('android'), 300); }
+    if(aktifYol() !== 'uygulama') { yolaGit('uygulama'); setTimeout(()=> adimaGit('android'), 300); }
     else adimaGit('android');
   }
   function adimaGit(id){ const e = document.getElementById('uyg-'+id); if(e){ e.scrollIntoView({behavior:'smooth', block:'start'}); e.classList.add('flash'); setTimeout(()=>e.classList.remove('flash'), 1500); } }
@@ -37,7 +37,7 @@ const Uygulama = (()=>{
   }
   function bagla(kok){
     (kok || document).querySelectorAll('[data-uyg="android"]').forEach(b=> b.onclick = androidYukle);
-    (kok || document).querySelectorAll('[data-uyg="ios"]').forEach(b=> b.onclick = ()=>{ if(location.hash !== '#/uygulama'){ location.hash = '#/uygulama'; setTimeout(()=> adimaGit('ios'), 300); } else adimaGit('ios'); });
+    (kok || document).querySelectorAll('[data-uyg="ios"]').forEach(b=> b.onclick = ()=>{ if(aktifYol() !== 'uygulama'){ yolaGit('uygulama'); setTimeout(()=> adimaGit('ios'), 300); } else adimaGit('ios'); });
     dugmeleriGuncelle();
   }
   function dugmelerHtml(){

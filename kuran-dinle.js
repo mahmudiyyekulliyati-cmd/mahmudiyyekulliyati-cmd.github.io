@@ -75,14 +75,14 @@ const KuranDinle = (()=>{
     if(!durum) return;
     const a = durum.sira[durum.i];
     const e = document.getElementById(a.ayet===0 ? 'ayet-besmele' : 'ayet-'+a.ayet);
-    if(e && location.hash==='#/kuran/'+durum.sure){
+    if(e && aktifYol().split('/')[0]==='kuran' && aktifYol().split('/')[1]===String(durum.sure)){
       e.classList.add('okunan-ayet');
       const r = e.getBoundingClientRect();
       if(r.top < 150 || r.bottom > window.innerHeight - 170) e.scrollIntoView({behavior:'smooth', block:'center'});
     }
   }
   function siraKur(sure, baslangic){
-    const n = (QURAN_DATA.content[sure] || []).length;
+    const n = (sureBilgisi(sure) || {}).count || 0;
     const sira = [];
     if(sure!==1 && sure!==9 && baslangic<=1) sira.push({ayet:0});
     for(let a=Math.max(1,baslangic); a<=n; a++) sira.push({ayet:a});
@@ -106,7 +106,7 @@ const KuranDinle = (()=>{
       const yeni = durum.sure + 1;
       durum = { kari:durum.kari, sure:yeni, sira:siraKur(yeni, 1), i:0 };
       otomatikGecis = true;
-      if(location.hash.startsWith('#/kuran/')){ const s = sureBilgisi(yeni); if(s) renderSurah(s); }
+      if(aktifYol().startsWith('kuran/') && !aktifYol().startsWith('kuran/cuz')){ const s = sureBilgisi(yeni); if(s) renderSurah(s); }
       otomatikGecis = false;
       ayetCal();
     } else { durdur(); }

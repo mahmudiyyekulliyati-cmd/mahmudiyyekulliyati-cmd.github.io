@@ -56,7 +56,7 @@ const Topluluk = (()=>{
     const tablo = {
       'auth/invalid-email':'E-posta adresi geçersiz.',
       'auth/missing-password':'Lütfen şifrenizi yazın.',
-      'auth/weak-password':'Şifre en az 6 karakter olmalı.',
+      'auth/weak-password':'Şifre en az 8 karakter olmalı.',
       'auth/email-already-in-use':'Bu e-posta ile zaten bir hesap var. "Giriş yap" sekmesini kullanın.',
       'auth/invalid-credential':'E-posta veya şifre hatalı.',
       'auth/wrong-password':'E-posta veya şifre hatalı.',
@@ -219,7 +219,8 @@ const Topluluk = (()=>{
         if(!durum.uye && token) tokenYaz(null);
         return durum.ayarlar || {yorumOnayi:false};
       },
-      robotKorumasi(){ return !!(durum.robot && typeof TURNSTILE_SITE_ANAHTARI!=='undefined' && TURNSTILE_SITE_ANAHTARI); },
+      // Site anahtarı varsa kutu her zaman gösterilir; sunucuda gizli anahtar yoksa jeton yok sayılır
+      robotKorumasi(){ return !!(typeof TURNSTILE_SITE_ANAHTARI!=='undefined' && TURNSTILE_SITE_ANAHTARI); },
       epostaAcik(){ return !!durum.eposta; },
       oturumDinle(cb){ oturumCb = cb; cb(durum.uye || null); },
       async girisEposta(e, p){ const d = await istek('POST', '/api/giris', {eposta:e, sifre:p}); tokenYaz(d.token); yay(d.uye); },
@@ -583,9 +584,9 @@ const Topluluk = (()=>{
       <form class="tp-form" id="tpGirisForm" novalidate>
         ${sekme==='kayit' ? `<div class="form-field"><label for="tpIsim">Görünecek isminiz</label><input id="tpIsim" maxlength="40" autocomplete="nickname" placeholder="Örn. Ahmet K." required></div>` : ''}
         <div class="form-field"><label for="tpEposta">E-posta</label><input id="tpEposta" type="email" autocomplete="email" required></div>
-        <div class="form-field"><label for="tpSifre">Şifre</label><input id="tpSifre" type="password" autocomplete="${sekme==='kayit'?'new-password':'current-password'}" minlength="6" required></div>
+        <div class="form-field"><label for="tpSifre">Şifre</label><input id="tpSifre" type="password" autocomplete="${sekme==='kayit'?'new-password':'current-password'}" ${sekme==='kayit'?'minlength="8" placeholder="En az 8 karakter"':''} required></div>
         ${sekme==='kayit' && arka.robotKorumasi && arka.robotKorumasi() ? `<div class="tp-robot" id="tpRobot"></div>` : ''}
-        ${sekme==='kayit' ? `<label class="tp-onay"><input type="checkbox" id="tpKabul"> <span><a href="#/gizlilik" data-tp="gizlilik">Gizlilik ve Kullanım Şartları</a>'nı ve yorum âdâbını okudum, kabul ediyorum.</span></label>` : ''}
+        ${sekme==='kayit' ? `<label class="tp-onay"><input type="checkbox" id="tpKabul"> <span><a href="/gizlilik" data-tp="gizlilik">Gizlilik ve Kullanım Şartları</a>'nı ve yorum âdâbını okudum, kabul ediyorum.</span></label>` : ''}
         <div class="tp-hata" id="tpHata" role="alert"></div>
         <button type="submit" class="tp-btn tp-btn-ana tp-genis">${sekme==='kayit'?'Üye ol':'Giriş yap'}</button>
         ${sekme==='giris' ? `<button type="button" class="tp-link" data-tp="sifre">Şifremi unuttum</button>` : ''}
@@ -663,7 +664,7 @@ const Topluluk = (()=>{
       <form class="tp-form" id="tpSifreForm2" novalidate hidden>
         <p class="tp-kucuk">E-postanıza gelen kodu ve yeni şifrenizi yazın. (Gelen kutusunda yoksa «Spam» klasörüne bakın.)</p>
         <div class="form-field"><label for="tpSKod">Kod</label><input id="tpSKod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></div>
-        <div class="form-field"><label for="tpSYeni">Yeni şifre</label><input id="tpSYeni" type="password" autocomplete="new-password" minlength="6" required></div>
+        <div class="form-field"><label for="tpSYeni">Yeni şifre</label><input id="tpSYeni" type="password" autocomplete="new-password" minlength="8" placeholder="En az 8 karakter" required></div>
         <button type="submit" class="tp-btn tp-btn-ana tp-genis">Şifremi yenile</button>
       </form>
       <div class="tp-hata" id="tpSHata" role="alert"></div>`;
@@ -687,7 +688,7 @@ const Topluluk = (()=>{
       const e = f1.querySelector('#tpSEposta').value.trim();
       const kod = f2.querySelector('#tpSKod').value.replace(/\D/g,''), yeni = f2.querySelector('#tpSYeni').value;
       if(kod.length!==6){ hata('Lütfen 6 haneli kodu yazın.'); return; }
-      if(yeni.length < 6){ hata('Şifre en az 6 karakter olmalı.'); return; }
+      if(yeni.length < 8){ hata('Şifre en az 8 karakter olmalı.'); return; }
       const b = f2.querySelector('button'); b.disabled = true;
       try{ await arka.sifreYenile(e, kod, yeni); pencereKapat(); bildirimGoster('Şifreniz yenilendi ve giriş yapıldı.'); }
       catch(err){ hata(hataMesaji(err)); }
@@ -699,7 +700,7 @@ const Topluluk = (()=>{
     const govde = `
       <div class="form-field"><label for="tpYeniIsim">Görünecek isminiz</label><input id="tpYeniIsim" maxlength="40" value="${esc(kullanici.isim)}"></div>
       <button class="tp-btn" data-tp="isim-kaydet">İsmi kaydet</button>
-      <a class="tp-btn" href="#/profil" data-tp="profil-git" style="margin-left:6px; text-decoration:none;">Profilime git</a>
+      <a class="tp-btn" href="/profil" data-tp="profil-git" style="margin-left:6px; text-decoration:none;">Profilime git</a>
       <p class="tp-kucuk">E-posta: ${esc(kullanici.eposta||'—')}</p>
       ${kullanici.yonetici ? '' : `<p class="tp-kucuk">Üye numaranız (yönetici yetkisi verilirken gerekir): <code>${esc(kullanici.uid)}</code></p>`}
       <div class="tp-pencere-alt">
@@ -905,7 +906,7 @@ const Topluluk = (()=>{
       try{
         const l = (await arka.yetkililer()).filter(u=> yon || u.engelli);
         if(!l.length){ kutu.textContent = yon ? 'Henüz moderatör veya engellenen üye yok.' : 'Engellenen üye yok.'; return; }
-        kutu.innerHTML = l.map(u=>`<div class="tp-bildirim"><a class="tp-isim" href="#/uye/${encodeURIComponent(u.uid)}">${esc(u.isim)}</a>
+        kutu.innerHTML = l.map(u=>`<div class="tp-bildirim"><a class="tp-isim" href="/uye/${encodeURIComponent(u.uid)}">${esc(u.isim)}</a>
           ${u.yonetici ? '<span class="tp-rozet tp-rozet-yonetici">Yönetici</span>' : ''}${u.moderator ? '<span class="tp-rozet tp-rozet-moderator">Moderatör</span>' : ''}${u.engelli ? '<span class="tp-rozet tp-rozet-gizli">Engelli</span>' : ''}
           <span class="tp-yorum-aksiyon">${yon && u.moderator ? `<button class="tp-link" data-rol-al="${esc(u.uid)}">Moderatörlükten al</button>` : ''}${u.engelli ? ` <button class="tp-link" data-engel-kaldir="${esc(u.uid)}">Engeli kaldır</button>` : ''}</span></div>`).join('');
         kutu.querySelectorAll('[data-rol-al]').forEach(x=> x.onclick = async ()=>{ try{ await arka.rolDegistir(x.dataset.rolAl, false); yetkilileriCiz(); }catch(e){ bildirimGoster(hataMesaji(e)); } });
@@ -1068,7 +1069,7 @@ const Topluluk = (()=>{
         return `<div class="tp-yorum${c.durum!=='yayinda'?' tp-yorum-soluk':''}" id="yorum-${esc(c.id)}">
           <span class="tp-avatar" aria-hidden="true">${basHarf(c.isim)}</span>
           <div class="tp-yorum-sag">
-            <div class="tp-yorum-ust"><a class="tp-isim" href="#/uye/${encodeURIComponent(c.uid)}">${esc(c.isim)}</a>${benim?' <span class="tp-kucuk">(siz)</span>':''} <span class="tp-tarih" title="${esc(tamTarih(c.tarih))}">${esc(tarihYaz(c.tarih))}</span> ${durumRozet}</div>
+            <div class="tp-yorum-ust"><a class="tp-isim" href="/uye/${encodeURIComponent(c.uid)}">${esc(c.isim)}</a>${benim?' <span class="tp-kucuk">(siz)</span>':''} <span class="tp-tarih" title="${esc(tamTarih(c.tarih))}">${esc(tarihYaz(c.tarih))}</span> ${durumRozet}</div>
             <div class="tp-yorum-metin">${yorumBicimle(c.metin)}</div>
             ${aksiyon.length ? `<div class="tp-yorum-aksiyon">${aksiyon.join(' · ')}</div>` : ''}
           </div>
@@ -1366,9 +1367,9 @@ const Topluluk = (()=>{
         if(benim || yonetici) aks.push(`<button class="tp-link tp-tehlike" data-msil="${esc(m.id)}">Sil</button>`);
         if(kullanici && !benim) aks.push(`<button class="tp-link" data-mbildir="${esc(m.id)}">Bildir</button>`);
         return `${ayrac}<div class="sohbet-mesaj${benim?' benim':''}">
-          ${benim ? '' : `<a class="tp-avatar" href="#/uye/${encodeURIComponent(m.uid)}" aria-label="${esc(m.isim)} profili">${basHarf(m.isim)}</a>`}
+          ${benim ? '' : `<a class="tp-avatar" href="/uye/${encodeURIComponent(m.uid)}" aria-label="${esc(m.isim)} profili">${basHarf(m.isim)}</a>`}
           <div class="sohbet-balon">
-            ${benim ? '' : `<a class="tp-isim" href="#/uye/${encodeURIComponent(m.uid)}">${esc(m.isim)}</a>`}
+            ${benim ? '' : `<a class="tp-isim" href="/uye/${encodeURIComponent(m.uid)}">${esc(m.isim)}</a>`}
             <div class="sohbet-metin">${yorumBicimle(m.metin)}</div>
             <div class="sohbet-alt"><span class="tp-tarih">${esc(saatYaz(m.tarih))}</span>${aks.length ? `<span class="sohbet-aks">${aks.join(' · ')}</span>` : ''}</div>
           </div>
