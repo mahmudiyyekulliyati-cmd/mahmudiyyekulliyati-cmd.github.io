@@ -1998,7 +1998,7 @@ function ozelGunBannerHtml(o, gunduzMu){
 function renderMubarekGunler(anahtar){
   const T = typeof MUBAREK_TAKVIM !== 'undefined' ? MUBAREK_TAKVIM : null;
   const c = document.getElementById('content');
-  const tum = yaklasanGunler(60);
+  const tum = yaklasanGunler(60).filter(x=> x.kalan <= 370); // önümüzdeki bir yıl
   const g = T && anahtar ? T.gunler[anahtar] : null;
   if(anahtar && !g){ yolaGit('mubarek-gunler'); return; }
   if(!g){
@@ -2010,8 +2010,7 @@ function renderMubarekGunler(anahtar){
       <div class="mg-giris"><h2>Mübârek Gün ve Geceler</h2>
         <p>Kandiller, Üç Aylar, Kadir Gecesi, Arefe, Bayramlar ve Âşûrâ. Bir güne dokunun; o gün ya da gece Evrâd-ı Mahmûdiyye'ye göre okunacak duâlar, kılınacak namazlar ve yapılacak ameller açılır.</p></div>
       ${Object.keys(yillar).map(y=>`<div class="ana-kart ana-kart-liste mg-yil"><div class="ana-kart-baslik">${y}</div>${yillar[y].map(x=>`
-        <div class="yaklasan-satir" role="link" tabindex="0" data-git="mubarek-gunler/${x.key}"><span class="yaklasan-ad">${x.ad}</span><span class="yaklasan-tarih">${mubarekTarihYazi(x)}${x.diyanet?'':' (hesapla)'}</span><span class="yaklasan-kalan">${mubarekKalanYazi(x)}</span></div>`).join('')}</div>`).join('')}
-      <p class="mg-kaynak">Tarihler Diyanet İşleri Başkanlığı'nın dinî günler listesindendir. «(hesapla)» yazanlar henüz ilân edilmemiş yıllara aittir ve bir gün farklı olabilir. Kandil geceleri, yazılı günün akşamıdır.</p>
+        <div class="yaklasan-satir" role="link" tabindex="0" data-git="mubarek-gunler/${x.key}"><span class="yaklasan-ad">${x.ad}</span><span class="yaklasan-tarih">${mubarekTarihYazi(x)}</span><span class="yaklasan-kalan">${mubarekKalanYazi(x)}</span></div>`).join('')}</div>`).join('')}
       ${footerHtml()}`;
   } else {
     setRoute('mubarek-gunler/' + anahtar);
@@ -2025,8 +2024,7 @@ function renderMubarekGunler(anahtar){
       <div class="flow-surface mg-bolumler">
         ${g.bolumler.map(b=>`<section class="mg-bolum"><h3>${b.baslik}</h3><ul>${b.ogeler.map(o=>`<li><a href="/aylik/${b.vird}/${o.i}">${escapeHtml(o.t)}</a></li>`).join('')}</ul></section>`).join('')}
       </div>
-      ${siradaki.length > 1 ? `<p class="mg-kaynak">Sonraki yıllar: ${siradaki.slice(1).map(mubarekTarihYazi).join(' · ')}</p>` : ''}
-      <p class="mg-kaynak">Duâ, namaz ve ameller Evrâd-ı Mahmûdiyye Külliyâtı'nın Aylık Mecmûalar bölümündendir; tarih Diyanet İşleri Başkanlığı'nın dinî günler listesindendir.</p>
+      <p class="mg-kaynak">Duâ, namaz ve ameller Evrâd-ı Mahmûdiyye Külliyâtı'nın Aylık Mecmûalar bölümündendir.</p>
       ${footerHtml()}`;
   }
   c.querySelectorAll('[data-git]').forEach(n=>{ n.onclick = ()=> yolaGit(n.dataset.git); n.onkeydown = (e)=>{ if(e.key==='Enter') yolaGit(n.dataset.git); }; });
@@ -2117,7 +2115,7 @@ function yaklasanGunlerKartHtml(){
     const kalan = g.kalan===0 ? (g.gece?'Bu akşam':'Bugün') : g.kalan===1 ? (g.gece?'Yarın akşam':'Yarın') : `${g.kalan} gün sonra`;
     return `<div class="yaklasan-satir" role="link" tabindex="0" data-git="mubarek-gunler/${g.key}"><span class="yaklasan-ad">${g.ad}</span><span class="yaklasan-tarih">${tarih}</span><span class="yaklasan-kalan">${kalan}</span></div>`;
   }).join('');
-  return `<div class="ana-kart ana-kart-liste"><div class="ana-kart-baslik">Yaklaşan Mübârek Gün ve Geceler</div>${satirlar}<a class="ana-kart-tumu" href="/mubarek-gunler">Bütün mübârek gün ve geceler ›</a><div class="ana-kart-not">Tarihler Diyanet İşleri Başkanlığı'nın dinî günler listesindendir.</div></div>`;
+  return `<div class="ana-kart ana-kart-liste"><div class="ana-kart-baslik">Yaklaşan Mübârek Gün ve Geceler</div>${satirlar}<a class="ana-kart-tumu" href="/mubarek-gunler">Bütün mübârek gün ve geceler ›</a></div>`;
 }
 
 // Şu anki vakte özel vird (her zaman okunan 2, 15 ve 16 numaralı virdler hariç)

@@ -61,7 +61,7 @@ function sayfaBilgisi(yol){
     const T = typeof MUBAREK_TAKVIM !== 'undefined' ? MUBAREK_TAKVIM : null;
     const g = T && p[1] ? T.gunler[p[1]] : null;
     if(g) return sonuc(`${g.ad} · Mübârek Gün ve Geceler`, `${g.ad}: ${g.not} Evrâd-ı Mahmûdiyye'ye göre bu ${g.tur === 'kandil' ? 'gece' : 'gün'} okunacak duâlar, kılınacak namazlar ve yapılacak ameller.`);
-    return sonuc('Mübârek Gün ve Geceler', "Kandiller, Üç Aylar, Kadir Gecesi, Arefe, Bayramlar ve Âşûrâ: Diyanet tarihleriyle, Evrâd-ı Mahmûdiyye'ye göre okunacak duâ, namaz ve ameller.");
+    return sonuc('Mübârek Gün ve Geceler', "Kandiller, Üç Aylar, Kadir Gecesi, Arefe, Bayramlar ve Âşûrâ: tarihleri ve Evrâd-ı Mahmûdiyye'ye göre okunacak duâ, namaz ve ameller.");
   }
   if(b === 'kaynakca' && p[1]){
     if(p[1] === 'kod' && p[2]) return sonuc(`Kaynak ${p[2]} · Kaynakça`, `${p[2]} kodlu kaynak: Evrâd-ı Mahmûdiyye'deki rivâyetin kaynağı ve kitap sayfası.`);
