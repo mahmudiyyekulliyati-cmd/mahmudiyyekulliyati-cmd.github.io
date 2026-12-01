@@ -2226,7 +2226,20 @@ const VakitBildirim = (()=>{
   // ---- Site açıkken vakti sesli söyle ----
   const SAYI = {10:'on', 15:'on beş', 30:'otuz', 45:'kırk beş'};
   function turkceSes(){ try{ const l = speechSynthesis.getVoices(); return l.find(v=> /^tr(-|_|$)/i.test(v.lang)) || null; }catch(e){ return null; } }
-  function soyle(metin){
+  // Önce hazır insan sesi kaydı (assets/ses/<kayit>.mp3) çalınır; çalınamazsa cihazın kendi konuşma sesi
+  let _sonSes = null;
+  function soyle(kayit, metin){
+    if(kayit){
+      try{
+        if(_sonSes){ _sonSes.pause(); }
+        const a = _sonSes = new Audio('assets/ses/' + kayit + '.mp3');
+        a.play().catch(()=> cihazlaSoyle(metin));
+        return;
+      }catch(e){}
+    }
+    cihazlaSoyle(metin);
+  }
+  function cihazlaSoyle(metin){
     let oldu = false;
     try{
       if('speechSynthesis' in window){
@@ -2261,10 +2274,10 @@ const VakitBildirim = (()=>{
     gunVakitleri.liste.forEach(({x, zaman})=>{
       if(!a.vakitler.includes(x.key)) return;
       const anahtar1 = bugun+x.key, anahtar2 = bugun+x.key+'-once';
-      if(simdi >= zaman && simdi - zaman < 120000 && !soylenen.has(anahtar1)){ soylenen.add(anahtar1); soyle(x.soz); }
+      if(simdi >= zaman && simdi - zaman < 120000 && !soylenen.has(anahtar1)){ soylenen.add(anahtar1); soyle(x.key, x.soz); }
       if(a.onceden > 0){
         const t2 = zaman - a.onceden*60000;
-        if(simdi >= t2 && simdi - t2 < 120000 && !soylenen.has(anahtar2)){ soylenen.add(anahtar2); soyle(`${x.namaz} ${SAYI[a.onceden] || a.onceden} dakika kaldı`); }
+        if(simdi >= t2 && simdi - t2 < 120000 && !soylenen.has(anahtar2)){ soylenen.add(anahtar2); soyle(SAYI[a.onceden] ? `once-${x.key}-${a.onceden}` : null, `${x.namaz} ${SAYI[a.onceden] || a.onceden} dakika kaldı`); }
       }
     });
   }
@@ -2327,7 +2340,7 @@ const VakitBildirim = (()=>{
         catch(err){ const m = err.message; durum(m==='izin-yok' ? 'Bildirim izni verilmedi. İzin verirseniz vakit girince haber veririz.' : m==='desteklenmiyor' ? 'Bu cihazda bildirim desteklenmiyor.' : 'Açılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.'); }
         finally{ b.disabled = false; }
       }
-      if(is==='dinle'){ soyle('Öğle namazı vakti girdi'); return; }
+      if(is==='dinle'){ soyle('ogle', 'Öğle namazı vakti girdi'); return; }
       if(is==='deneme'){ b.disabled = true; try{ await deneme(); durum('Deneme bildirimi gönderildi; birkaç saniye içinde gelmeli.'); }catch(err){ durum('Gönderilemedi: bildirim aboneliği bulunamadı, «Kaydet» ile yenileyin.'); } finally{ b.disabled = false; } }
       if(is==='durdur'){ await kapat(); bildirimGoster('Vakit bildirimleri kapatıldı.'); kapa(); vakitBildirimDugmesiGuncelle(); }
     });
@@ -2338,7 +2351,7 @@ const VakitBildirim = (()=>{
     o.querySelector('#vbOnceden').addEventListener('change', secimKaydet);
     o.querySelector('#vbSesli').onchange = (e)=>{
       const y = ayar(); y.sesli = e.target.checked; kaydet(y);
-      if(y.sesli){ soyle('Sesli vakit uyarısı açıldı'); bildirimGoster('Site açıkken vakitler sesli söylenecek.'); }
+      if(y.sesli){ soyle('acildi', 'Sesli vakit uyarısı açıldı'); bildirimGoster('Site açıkken vakitler sesli söylenecek.'); }
       vakitBildirimDugmesiGuncelle();
     };
   }
