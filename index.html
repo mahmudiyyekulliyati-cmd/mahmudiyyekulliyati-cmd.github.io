@@ -505,6 +505,21 @@ html{ scrollbar-color:var(--scroll-thumb) var(--paper); }
 .ana-kart-devam{ border-left:4px solid var(--gold); }
 .fav-satir{ align-items:center; }
 .fav-ust{ display:block; font-family:'Salavat','Inter',sans-serif; font-size:11.5px; font-weight:500; color:var(--ink-soft); margin-top:2px; }
+.ana-kart-tumu{ display:inline-block; margin-top:10px; font-family:'Salavat','Inter',sans-serif; font-size:13px; font-weight:600; color:var(--crimson-dark); text-decoration:none; }
+.ana-kart-tumu:hover{ text-decoration:underline; }
+.mg-giris{ text-align:center; margin:4px auto 20px; max-width:680px; }
+.mg-giris h2{ font-family:'Salavat','Cormorant Garamond',serif; color:var(--crimson-dark); font-size:1.9rem; margin:6px 0 10px; }
+.mg-giris p{ color:var(--ink-soft); line-height:1.6; margin:10px 0 0; }
+.mg-tarih{ display:inline-flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:center; font-family:'Salavat','Inter',sans-serif; }
+.mg-yil{ max-width:680px; margin:0 auto 16px; }
+.mg-bolumler{ max-width:760px; margin:0 auto; padding:10px 30px 18px; }
+.mg-bolum h3{ font-family:'Salavat','Cormorant Garamond',serif; color:var(--crimson-dark); font-size:1.2rem; margin:18px 0 8px; border-bottom:1px solid var(--gold-soft); padding-bottom:6px; }
+.mg-bolum ul{ margin:0; padding-left:20px; }
+.mg-bolum li{ margin:7px 0; line-height:1.5; }
+.mg-bolum a{ color:var(--ink); text-decoration:none; border-bottom:1px dotted var(--gold); }
+.mg-bolum a:hover{ color:var(--crimson-dark); }
+.mg-kaynak{ max-width:680px; margin:16px auto 0; text-align:center; font-size:.85rem; font-style:italic; color:var(--ink-soft); }
+@media (max-width:600px){ .mg-bolumler{ padding:6px 16px 14px; } }
 .yaklasan-satir{ display:grid; grid-template-columns:1fr auto; gap:0 12px; padding:8px 2px; border-bottom:1px solid var(--gold-soft); cursor:pointer; }
 .yaklasan-satir:last-of-type{ border-bottom:none; }
 .yaklasan-satir:hover .yaklasan-ad{ text-decoration:underline; }
@@ -1106,6 +1121,7 @@ const VIRD_KAYNAK_KODU = {v1:"V01", v2:"V02", v3:"V03", v4:"V04"};   // bölüm 
 </script>
 <script src="data/vird-ozet.js"></script>
 <script src="data/kuran-liste.js"></script>
+<script src="data/mubarek-gunler.js"></script>
 <script src="sayfa-bilgi.js"></script>
 <script src="sesli-oda.js"></script>
 <script src="topluluk.js"></script>
@@ -1518,6 +1534,7 @@ function route(){
       if(s) renderSurah(s, parca[2] ? Number(parca[2]) : undefined); else renderKuran();
       return;
     }
+    if(bolum==='mubarek-gunler'){ activeSection = 'evrad'; buildTopnav(); closeGlobalSearch(); renderMubarekGunler(parca[1]); return; }
     if(bolum==='kaynakca' && parca[1]==='kod' && parca[2]){ gotoKaynakcaEntry(parca[2]); return; }
     if(bolum==='yazilar' && parca[1]){
       activeSection = 'yazilar'; buildTopnav(); closeGlobalSearch();
@@ -1977,6 +1994,45 @@ function ozelGunBannerHtml(o, gunduzMu){
   </div>`;
 }
 
+/* ================= MÜBÂREK GÜN VE GECELER SAYFASI ================= */
+function renderMubarekGunler(anahtar){
+  const T = typeof MUBAREK_TAKVIM !== 'undefined' ? MUBAREK_TAKVIM : null;
+  const c = document.getElementById('content');
+  const tum = yaklasanGunler(60);
+  const g = T && anahtar ? T.gunler[anahtar] : null;
+  if(anahtar && !g){ yolaGit('mubarek-gunler'); return; }
+  if(!g){
+    setRoute('mubarek-gunler');
+    const yillar = {};
+    tum.forEach(x=>{ const y = jdToGregorianDate(x.gosterJD).getFullYear(); (yillar[y] = yillar[y] || []).push(x); });
+    c.innerHTML = `
+      <div class="crumb"><b>Evrâd & Zikirler</b><span class="sep">›</span>Mübârek Gün ve Geceler</div>
+      <div class="mg-giris"><h2>Mübârek Gün ve Geceler</h2>
+        <p>Kandiller, Üç Aylar, Kadir Gecesi, Arefe, Bayramlar ve Âşûrâ. Bir güne dokunun; o gün ya da gece Evrâd-ı Mahmûdiyye'ye göre okunacak duâlar, kılınacak namazlar ve yapılacak ameller açılır.</p></div>
+      ${Object.keys(yillar).map(y=>`<div class="ana-kart ana-kart-liste mg-yil"><div class="ana-kart-baslik">${y}</div>${yillar[y].map(x=>`
+        <div class="yaklasan-satir" role="link" tabindex="0" data-git="mubarek-gunler/${x.key}"><span class="yaklasan-ad">${x.ad}</span><span class="yaklasan-tarih">${mubarekTarihYazi(x)}${x.diyanet?'':' (hesapla)'}</span><span class="yaklasan-kalan">${mubarekKalanYazi(x)}</span></div>`).join('')}</div>`).join('')}
+      <p class="mg-kaynak">Tarihler Diyanet İşleri Başkanlığı'nın dinî günler listesindendir. «(hesapla)» yazanlar henüz ilân edilmemiş yıllara aittir ve bir gün farklı olabilir. Kandil geceleri, yazılı günün akşamıdır.</p>
+      ${footerHtml()}`;
+  } else {
+    setRoute('mubarek-gunler/' + anahtar);
+    const siradaki = tum.filter(x=> x.key === anahtar);
+    const ilk = siradaki[0];
+    c.innerHTML = `
+      <div class="back-bar" id="backBar"><button class="back-btn" data-git="mubarek-gunler">‹ Mübârek Gün ve Geceler</button><span class="back-current">${g.ad}</span></div>
+      <div class="mg-giris"><h2>${g.ad}</h2>
+        ${ilk ? `<div class="mg-tarih"><b>${mubarekTarihYazi(ilk)}</b><span class="yaklasan-kalan">${mubarekKalanYazi(ilk)}</span></div>` : ''}
+        <p>${g.not}</p></div>
+      <div class="flow-surface mg-bolumler">
+        ${g.bolumler.map(b=>`<section class="mg-bolum"><h3>${b.baslik}</h3><ul>${b.ogeler.map(o=>`<li><a href="/aylik/${b.vird}/${o.i}">${escapeHtml(o.t)}</a></li>`).join('')}</ul></section>`).join('')}
+      </div>
+      ${siradaki.length > 1 ? `<p class="mg-kaynak">Sonraki yıllar: ${siradaki.slice(1).map(mubarekTarihYazi).join(' · ')}</p>` : ''}
+      <p class="mg-kaynak">Duâ, namaz ve ameller Evrâd-ı Mahmûdiyye Külliyâtı'nın Aylık Mecmûalar bölümündendir; tarih Diyanet İşleri Başkanlığı'nın dinî günler listesindendir.</p>
+      ${footerHtml()}`;
+  }
+  c.querySelectorAll('[data-git]').forEach(n=>{ n.onclick = ()=> yolaGit(n.dataset.git); n.onkeydown = (e)=>{ if(e.key==='Enter') yolaGit(n.dataset.git); }; });
+  window.scrollTo({top:0});
+}
+
 /* ================= ANA SAYFA ================= */
 function gunSirasi(){ const s=new Date(); const start=new Date(s.getFullYear(),0,0); return Math.floor((s-start)/86400000); }
 function haftaSirasi(){ const s=new Date(); const start=new Date(s.getFullYear(),0,1); return Math.floor((s-start)/(86400000*7)); }
@@ -2011,28 +2067,46 @@ function favoriKartHtml(){
 
 /* Yaklaşan mübârek gün ve geceler */
 const MUBAREK_GUNLER = [
-  {ay:1, gun:1, ad:"Hicrî Yılbaşı"}, {ay:1, gun:10, ad:"Âşûrâ Günü"},
-  {ay:3, gun:12, ad:"Mevlid Kandili", gece:true},
-  {ay:7, gun:1, ad:"Üç Ayların Başlangıcı"}, {regaip:true, ay:7, ad:"Regâib Kandili", gece:true},
-  {ay:7, gun:27, ad:"Mi'râc Kandili", gece:true}, {ay:8, gun:15, ad:"Berâat Kandili", gece:true},
-  {ay:9, gun:1, ad:"Ramazân-ı Şerîf'in Başlangıcı"}, {ay:9, gun:27, ad:"Kadir Gecesi", gece:true},
-  {ay:10, gun:1, ad:"Ramazan Bayramı"}, {ay:12, gun:9, ad:"Arefe Günü"}, {ay:12, gun:10, ad:"Kurban Bayramı"},
+  {key:'hicriYilbasi', ay:1, gun:1, ad:"Hicrî Yılbaşı"}, {key:'asure', ay:1, gun:10, ad:"Âşûrâ Günü"},
+  {key:'mevlid', ay:3, gun:12, ad:"Mevlid Kandili", gece:true},
+  {key:'ucaylar', ay:7, gun:1, ad:"Üç Ayların Başlangıcı"}, {key:'regaib', regaip:true, ay:7, ad:"Regâib Kandili", gece:true},
+  {key:'mirac', ay:7, gun:27, ad:"Mi'râc Kandili", gece:true}, {key:'berat', ay:8, gun:15, ad:"Berât Kandili", gece:true},
+  {key:'ramazan', ay:9, gun:1, ad:"Ramazân-ı Şerîf'in Başlangıcı"}, {key:'kadir', ay:9, gun:27, ad:"Kadir Gecesi", gece:true},
+  {key:'ramazanArefe', ay:9, gun:30, ad:"Ramazân Bayramı Arefesi", sonGun:true}, {key:'ramazanBayrami', ay:10, gun:1, ad:"Ramazân Bayramı"},
+  {key:'kurbanArefe', ay:12, gun:9, ad:"Arefe Günü"}, {key:'kurbanBayrami', ay:12, gun:10, ad:"Kurban Bayramı"},
 ];
+// Diyanet'in ilân ettiği tarihler (data/mubarek-gunler.js): kandiller o günün akşamı, diğerleri o gün
+function diyanetGunleri(){
+  if(typeof MUBAREK_TAKVIM === 'undefined') return [];
+  return MUBAREK_TAKVIM.tarihler.map(t=>{
+    const g = MUBAREK_TAKVIM.gunler[t.gun]; const [y,m,d] = t.tarih.split('-').map(Number);
+    return {key:t.gun, ad:g.ad, gece:g.tur==='kandil', gosterJD:gregorianToJD(y,m,d), diyanet:true};
+  });
+}
 function yaklasanGunler(adet){
   const now = new Date();
   const bugunJD = gregorianToJD(now.getFullYear(), now.getMonth()+1, now.getDate());
   const h = hicriFromJD(bugunJD);
-  const sonuc = [];
-  [h.y, h.y+1].forEach(y=>{
+  const diyanet = diyanetGunleri();
+  const sonDiyanet = diyanet.length ? Math.max(...diyanet.map(g=>g.gosterJD)) : 0;
+  const sonuc = diyanet.filter(g=> g.gosterJD >= bugunJD).map(g=> ({...g, kalan: g.gosterJD - bugunJD}));
+  [h.y, h.y+1, h.y+2].forEach(y=>{
     MUBAREK_GUNLER.forEach(g=>{
-      const gun = g.regaip ? hicriAyIlkHaftaGunu(y, 7, 5) : g.gun;
+      const gun = g.regaip ? hicriAyIlkHaftaGunu(y, 7, 5) : g.sonGun ? hicriAyUzunlugu(y, g.ay) : g.gun;
       if(!gun) return;
       const jd = hicriToJD(y, g.ay, gun);
       const gosterJD = g.gece ? jd - 1 : jd; // kandil geceleri bir önceki günün akşamıdır
-      if(gosterJD >= bugunJD) sonuc.push({...g, gun, gosterJD, kalan: gosterJD - bugunJD});
+      if(gosterJD >= bugunJD && gosterJD > sonDiyanet) sonuc.push({...g, gun, gosterJD, kalan: gosterJD - bugunJD});
     });
   });
   return sonuc.sort((a,b)=>a.gosterJD-b.gosterJD).slice(0, adet);
+}
+function mubarekTarihYazi(g){
+  const d = jdToGregorianDate(g.gosterJD);
+  return `${d.getDate()} ${MILADI_AYLAR[d.getMonth()]} ${d.getFullYear()} ${GUN_ISIMLERI[d.getDay()]}${g.gece?' akşamı':''}`;
+}
+function mubarekKalanYazi(g){
+  return g.kalan===0 ? (g.gece?'Bu akşam':'Bugün') : g.kalan===1 ? (g.gece?'Yarın akşam':'Yarın') : `${g.kalan} gün sonra`;
 }
 function yaklasanGunlerKartHtml(){
   const l = yaklasanGunler(4);
@@ -2041,9 +2115,9 @@ function yaklasanGunlerKartHtml(){
     const d = jdToGregorianDate(g.gosterJD);
     const tarih = `${d.getDate()} ${MILADI_AYLAR[d.getMonth()]} ${GUN_ISIMLERI[d.getDay()]}${g.gece?' akşamı':''}`;
     const kalan = g.kalan===0 ? (g.gece?'Bu akşam':'Bugün') : g.kalan===1 ? (g.gece?'Yarın akşam':'Yarın') : `${g.kalan} gün sonra`;
-    return `<div class="yaklasan-satir" data-ay="${g.ay}"><span class="yaklasan-ad">${g.ad}</span><span class="yaklasan-tarih">${tarih}</span><span class="yaklasan-kalan">${kalan}</span></div>`;
+    return `<div class="yaklasan-satir" role="link" tabindex="0" data-git="mubarek-gunler/${g.key}"><span class="yaklasan-ad">${g.ad}</span><span class="yaklasan-tarih">${tarih}</span><span class="yaklasan-kalan">${kalan}</span></div>`;
   }).join('');
-  return `<div class="ana-kart ana-kart-liste"><div class="ana-kart-baslik">Yaklaşan Mübârek Gün ve Geceler</div>${satirlar}<div class="ana-kart-not">Tarihler hesapla bulunur; Diyanet'in ilânıyla bir gün fark olabilir.</div></div>`;
+  return `<div class="ana-kart ana-kart-liste"><div class="ana-kart-baslik">Yaklaşan Mübârek Gün ve Geceler</div>${satirlar}<a class="ana-kart-tumu" href="/mubarek-gunler">Bütün mübârek gün ve geceler ›</a><div class="ana-kart-not">Tarihler Diyanet İşleri Başkanlığı'nın dinî günler listesindendir.</div></div>`;
 }
 
 // Şu anki vakte özel vird (her zaman okunan 2, 15 ve 16 numaralı virdler hariç)
@@ -2154,7 +2228,7 @@ const VakitBildirim = (()=>{
     {key:'aksam', ad:'Akşam', baslik:'Akşam vakti girdi', not:'İftar vakti', soz:'Akşam namazı vakti girdi', namaz:'Akşam namazına'},
     {key:'yatsi', ad:'Yatsı', baslik:'Yatsı vakti girdi', soz:'Yatsı namazı vakti girdi', namaz:'Yatsı namazına'},
   ];
-  const varsayilan = {acik:false, sesli:false, vakitler:['imsak','ogle','ikindi','aksam','yatsi'], onceden:0, sonPlan:0, yer:''};
+  const varsayilan = {acik:false, sesli:false, mubarek:true, vakitler:['imsak','ogle','ikindi','aksam','yatsi'], onceden:0, sonPlan:0, yer:''};
   const ayar = ()=> Object.assign({}, varsayilan, jsonOku('em_vakit_bildirim', {}));
   const kaydet = (a)=> jsonYaz('em_vakit_bildirim', a);
   const API = ()=> (typeof TOPLULUK_API!=='undefined' && TOPLULUK_API) ? TOPLULUK_API.replace(/\/+$/,'') : '';
@@ -2180,6 +2254,14 @@ const VakitBildirim = (()=>{
         const zaman = tz!=null ? Date.UTC(t.getFullYear(), t.getMonth(), t.getDate(), hh - tz, mm) : new Date(t.getFullYear(), t.getMonth(), t.getDate(), hh, mm).getTime();
         if(zaman > simdi) plan.push({zaman, baslik:x.baslik, govde:`${yerAdi()} · ${saat}${x.not ? ' · '+x.not : ''}`});
         if(a.onceden > 0 && zaman - a.onceden*60000 > simdi) plan.push({zaman: zaman - a.onceden*60000, baslik:`${x.ad} vaktine ${a.onceden} dakika kaldı`, govde:`${yerAdi()} · ${x.ad} ${saat}`});
+      });
+    }
+    // Mübârek gün ve geceler: kandil günü sabah 10:00'da, diğerleri bir gün önce 20:00'de
+    if(a.mubarek !== false){
+      yaklasanGunler(12).filter(g=> g.kalan <= 31).forEach(g=>{
+        const d = jdToGregorianDate(g.gosterJD);
+        const zaman = g.gece ? new Date(d.getFullYear(), d.getMonth(), d.getDate(), 10, 0).getTime() : new Date(d.getFullYear(), d.getMonth(), d.getDate()-1, 20, 0).getTime();
+        if(zaman > simdi) plan.push({zaman, baslik: g.gece ? `Bu akşam ${g.ad}` : `Yarın ${g.ad}`, govde: `${g.ad} mübârek olsun. Okunacak duâ ve ameller sitede.`});
       });
     }
     return plan.sort((p,q)=> p.zaman - q.zaman).slice(0, 400);
@@ -2307,6 +2389,7 @@ const VakitBildirim = (()=>{
         <div class="form-field"><label for="vbOnceden">Hatırlatma</label>
           <select id="vbOnceden">${[[0,'Sadece vakit girince'],[10,'Ayrıca 10 dakika önce'],[15,'Ayrıca 15 dakika önce'],[30,'Ayrıca 30 dakika önce'],[45,'Ayrıca 45 dakika önce']].map(([v,t])=>`<option value="${v}" ${a.onceden===v?'selected':''}>${t}</option>`).join('')}</select>
         </div>
+        <label class="vb-sesli"><input type="checkbox" id="vbMubarek" ${a.mubarek!==false?'checked':''}> <span><b>Mübârek gün ve geceleri hatırlat</b><small>Kandil günü sabah «Bu akşam Regâib Kandili», bayram ve arefeden bir gün önce akşam bildirim gelir.</small></span></label>
         <label class="vb-sesli"><input type="checkbox" id="vbSesli" ${a.sesli?'checked':''}> <span><b>Site açıkken vakti sesli söyle</b><small>Örneğin «Öğle namazı vakti girdi». Site ekranda açık olmalıdır.</small></span></label>
         <button type="button" class="tp-link" data-vb="dinle">▶ Örnek dinle</button>
         ${/Android/i.test(navigator.userAgent) ? `<details class="vb-android"><summary>Bildirim sesini «Namaz vakti girdi» yapın (Android)</summary>
@@ -2334,6 +2417,7 @@ const VakitBildirim = (()=>{
         const yeni = ayar();
         yeni.vakitler = [...o.querySelectorAll('.vb-vakit input:checked')].map(i=>i.value);
         yeni.onceden = Number(o.querySelector('#vbOnceden').value)||0;
+        yeni.mubarek = o.querySelector('#vbMubarek').checked;
         if(!yeni.vakitler.length){ durum('En az bir vakit seçin.'); return; }
         b.disabled = true; durum('Hazırlanıyor…');
         try{ const r = await ac(yeni); durum(`✓ Bildirimler açık · önümüzdeki 30 gün için ${r.planlanan} bildirim planlandı`); bildirimGoster('Vakit bildirimleri açıldı.'); kapa(); pencere(); vakitBildirimDugmesiGuncelle(); }
@@ -2346,9 +2430,10 @@ const VakitBildirim = (()=>{
     });
     o.addEventListener('keydown', e=>{ if(e.key==='Escape') kapa(); });
     // Vakit ve hatırlatma seçimleri hemen kaydedilir (sesli uyarı bunları kullanır; bildirim planı «Kaydet» ile yenilenir)
-    const secimKaydet = ()=>{ const y = ayar(); y.vakitler = [...o.querySelectorAll('.vb-vakit input:checked')].map(i=>i.value); y.onceden = Number(o.querySelector('#vbOnceden').value)||0; kaydet(y); };
+    const secimKaydet = ()=>{ const y = ayar(); y.vakitler = [...o.querySelectorAll('.vb-vakit input:checked')].map(i=>i.value); y.onceden = Number(o.querySelector('#vbOnceden').value)||0; y.mubarek = o.querySelector('#vbMubarek').checked; kaydet(y); };
     o.querySelectorAll('.vb-vakit input').forEach(i=> i.addEventListener('change', secimKaydet));
     o.querySelector('#vbOnceden').addEventListener('change', secimKaydet);
+    o.querySelector('#vbMubarek').addEventListener('change', secimKaydet);
     o.querySelector('#vbSesli').onchange = (e)=>{
       const y = ayar(); y.sesli = e.target.checked; kaydet(y);
       if(y.sesli){ soyle('acildi', 'Sesli vakit uyarısı açıldı'); bildirimGoster('Site açıkken vakitler sesli söylenecek.'); }
@@ -2449,7 +2534,6 @@ function renderAnaSayfa(){
   if(Topluluk.sohbetKartiDoldur) Topluluk.sohbetKartiDoldur(document.getElementById('sohbetYeri'));
   document.getElementById('anaZikirmatik').onclick = ()=> Zikirmatik.ac();
   document.querySelectorAll('[data-git]').forEach(n=> n.onclick = ()=> yolaGit(n.dataset.git));
-  document.querySelectorAll('.yaklasan-satir').forEach(n=> n.onclick = ()=> itemAc('aylik', 20 + Number(n.dataset.ay)));
   anaSayfaDurumu = anaSayfaAnahtari();
   const sec = document.getElementById('konumSec');
   if(sec) sec.onchange = ()=> konumSecimiDegisti(sec.value);
