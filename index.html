@@ -1967,7 +1967,7 @@ function calStripRender(){
   const hicri = `${h.d} ${HICRI_AYLAR[h.m-1]} ${h.y}`;
   const konumNotu = AKTIF_SEHIR ? `<span class="cal-note" title="Vakitler seçtiğiniz ile göre hesaplanmaktadır">(${AKTIF_SEHIR})</span>`
     : KONUM_ISTANBUL_YEDEK ? `<span class="cal-note" title="Konum algılanamadı; vakitler İstanbul'a göre hesaplanmıştır">(İstanbul)</span>` : '';
-  strip.innerHTML = `<span class="cal-item">${miladi}</span><span class="cal-sep">·</span><span class="cal-item">${hicri}</span>${konumNotu}<span class="cal-note" title="Vakitler Diyanet parametrelerine göre hesaplanmıştır; resmi vakitlerle birkaç dakika fark olabilir.">ⓘ</span>`;
+  strip.innerHTML = `<span class="cal-item">${miladi}</span><span class="cal-sep">·</span><span class="cal-item">${hicri}</span>${konumNotu}`;
 }
 
 function sehirUygula(ad){

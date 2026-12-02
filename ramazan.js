@@ -130,7 +130,7 @@ const Ramazan = (()=>{
       <div class="rm-tablo-kap"><table class="rm-tablo">
         <thead><tr><th>Gün</th><th>Tarih</th><th>İmsak</th><th>Güneş</th><th>Öğle</th><th>İkindi</th><th>Akşam<small>iftar</small></th><th>Yatsı</th></tr></thead>
         <tbody>${satirlar.join('')}</tbody></table></div>
-      <p class="tk-gizli">Vakitler <b>${e(yerAdi())}</b> için Diyanet parametreleriyle hesaplanmıştır; resmî imsakiyeyle birkaç dakika fark olabilir. İhtiyat için sahuru imsaktan birkaç dakika önce bitirin.</p>
+      <p class="tk-gizli">Vakitler <b>${e(yerAdi())}</b> için Diyanet vakitlerine göre hesaplanmıştır.</p>
       <div class="tk-alt"><a class="tp-link" href="/mubarek-gunler/ramazan">Ramazan'da okunacak duâ ve ameller ›</a><a class="tp-link" href="/mubarek-gunler/kadir">Kadir Gecesi ›</a></div>
       <p class="tk-gizli">İftar ve sahur bildirimi için ana sayfadaki <b>🔔 vakit bildirimleri</b> ayarından «Ramazan'da sahur ve iftar hatırlat» seçeneğini açın.</p>`;
   }
