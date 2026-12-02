@@ -1909,7 +1909,7 @@ function vakitBilgisiHtml(){
   const sv = sonrakiVakit();
   const kible = Math.round(kibleAcisi(k.lat, k.lon));
   const vv = vaktinVirdi();
-  const kisayol = vv ? `<a class="vakit-vird" href="/${itemYolu(vv)}"><span class="vakit-vird-etiket">Şimdi okunacak</span><span class="vakit-vird-ad">${vv.title}</span>${vv.ready ? '' : '<span class="hazir-degil-rozet">Hazırlanıyor</span>'}<span aria-hidden="true">›</span></a>` : '';
+  const kisayol = vv ? `<a class="vakit-vird" href="/${itemYolu(vv)}"><span class="vakit-vird-etiket">${vv.etiket || 'Şimdi okunacak'}</span><span class="vakit-vird-ad">${vv.title}</span>${vv.ready ? '' : '<span class="hazir-degil-rozet">Hazırlanıyor</span>'}<span aria-hidden="true">›</span></a>` : '';
   return `${sv ? `<span><b>${sv.ad}</b> vaktine <b>${sureYaz(sv.dk)}</b> kaldı</span><span class="cal-sep">·</span>` : ''}<span title="Kuzeyden saat yönünde ölçülen kıble açısı">Kıble: ${kible}°</span>${kisayol}`;
 }
 
@@ -2120,7 +2120,11 @@ function yaklasanGunlerKartHtml(){
 
 // Şu anki vakte özel vird (her zaman okunan 2, 15 ve 16 numaralı virdler hariç)
 function vaktinVirdi(){
-  try{ return gununVirdiListesi().find(i=> ![2,15,16].includes(i.no)) || null; }catch(e){ return null; }
+  try{
+    const l = gununVirdiListesi();
+    if(l.siradaki) return {...l.siradaki, etiket:'Sıradaki'};
+    return l.find(i=> ![2,15,16].includes(i.no)) || null;
+  }catch(e){ return null; }
 }
 
 // Ana sayfadaki kartlardan bir virde/duâya doğrudan gider (tek geçmiş kaydı oluşturur).
@@ -2150,6 +2154,7 @@ function gununVirdiListesi(){
   const b = {
     imsak: 2,
     gunes: relOf(v._gunesH),
+    israk: relOf(v._gunesH + 0.75), // işrak vakti: güneş doğduktan yaklaşık 45 dakika sonrasına kadar
     ogle: relOf(v._ogleH),
     ikindi: relOf(v._ikindiH),
     aksam45: relOf(v._aksamH - 0.75),
@@ -2163,9 +2168,16 @@ function gununVirdiListesi(){
   if(rel < b.imsak){
     liste = [g(1), g(2), g(3), g(15), g(16)];
   } else if(rel < b.gunes){
-    liste = [g(1), g(2), g(5), g(6), g(15), g(16)];
+    // Sabah namazı vakti: «Güneş doğmadan önce okunacaklar» (v7) asıl bu vakitte okunur
+    liste = [g(5), g(7), g(6), g(1), g(2), g(15), g(16)];
+  } else if(rel < b.israk){
+    liste = [g(7), g(6), g(2)]; if(cuma) liste.push(g(4)); liste.push(g(15), g(16));
   } else if(rel < b.ogle){
-    liste = [g(2), g(7)]; if(cuma) liste.push(g(4)); liste.push(g(6), g(15), g(16));
+    // Kuşluk vakti: bu vakte mahsus vird yok; sıradaki vird öğle namazı virdi
+    liste = [g(6), g(2)]; if(cuma) liste.push(g(4)); liste.push(g(15), g(16));
+    liste = liste.filter(Boolean).map(i=>({...i, groupKey:'gunluk'}));
+    liste.siradaki = g(8) ? {...g(8), groupKey:'gunluk'} : null;
+    return liste;
   } else if(rel < b.ikindi){
     liste = [g(2), g(8)]; if(cuma) liste.push(g(4)); liste.push(g(6), g(15), g(16));
   } else if(rel < b.aksam45){
