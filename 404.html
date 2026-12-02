@@ -1128,6 +1128,7 @@ const VIRD_KAYNAK_KODU = {v1:"V01", v2:"V02", v3:"V03", v4:"V04"};   // bölüm 
 <script src="okuma-araclari.js"></script>
 <script src="kuran-dinle.js"></script>
 <script src="uygulama.js"></script>
+<script src="takip.js"></script>
 <script>
 /* ================= FİHRİST ================= */
 const FIHRIST = [
@@ -1534,6 +1535,7 @@ function route(){
       if(s) renderSurah(s, parca[2] ? Number(parca[2]) : undefined); else renderKuran();
       return;
     }
+    if(bolum==='kaza' || bolum==='aliskanlik'){ activeSection = 'anasayfa'; buildTopnav(); closeGlobalSearch(); bolum==='kaza' ? Takip.renderKaza() : Takip.renderAliskanlik(); return; }
     if(bolum==='mubarek-gunler'){ activeSection = 'evrad'; buildTopnav(); closeGlobalSearch(); renderMubarekGunler(parca[1]); return; }
     if(bolum==='kaynakca' && parca[1]==='kod' && parca[2]){ gotoKaynakcaEntry(parca[2]); return; }
     if(bolum==='yazilar' && parca[1]){
@@ -2525,6 +2527,7 @@ function renderAnaSayfa(){
     <div class="ana-kartlar">
       ${kaldiginizYerKartHtml()}
       ${hatimKartHtml()}
+      ${Takip.kartlarHtml()}
       ${previewKart('Günün Duası', gununDuasi)}
       ${gununVirdiKartHtml(gununVirdiListe)}
       ${previewKart('Haftanın Virdi', haftaninVirdi)}

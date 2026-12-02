@@ -16,9 +16,11 @@ const BOLUM_ACIKLAMALARI = {
   kaynakca: "Evrâd-ı Mahmûdiyye'deki rivâyetlerin kaynakları ve kitap sayfaları.",
   iletisim: "Evrâd-ı Mahmûdiyye Külliyâtı ile iletişime geçin.",
   uygulama: "Evrâd-ı Mahmûdiyye'yi telefonunuza uygulama olarak kurun.",
+  kaza: "Kaza namazlarınızı ve oruçlarınızı kaydedin, kıldıkça işaretleyin; ne kadar kaldığını görün.",
+  aliskanlik: "Teheccüd, Kur'ân, vird, salevât gibi günlük amellerinizi işaretleyin; devamlılığınızı takip edin.",
   gizlilik: "Gizlilik politikası ve kişisel verilerin korunması (KVKK) aydınlatma metni."
 };
-const BOLUM_ADLARI = { sohbet:'Sohbet Odaları', resimler:'Resimler', profil:'Profilim', uye:'Üye Profili', uygulama:'Uygulamayı Kur', gizlilik:'Gizlilik Politikası' };
+const BOLUM_ADLARI = { kaza:'Kaza Takibi', aliskanlik:'Alışkanlıklarım', sohbet:'Sohbet Odaları', resimler:'Resimler', profil:'Profilim', uye:'Üye Profili', uygulama:'Uygulamayı Kur', gizlilik:'Gizlilik Politikası' };
 
 function _kisalt(t, n){ t = String(t).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n-1).replace(/[\s,;·.]+\S*$/, '') + '…' : t; }
 function _sure(no){ return QURAN_DATA.surahs.find(s=> s.no === no); }
