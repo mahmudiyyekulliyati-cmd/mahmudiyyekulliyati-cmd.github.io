@@ -1129,6 +1129,9 @@ const VIRD_KAYNAK_KODU = {v1:"V01", v2:"V02", v3:"V03", v4:"V04"};   // bölüm 
 <script src="kuran-dinle.js"></script>
 <script src="uygulama.js"></script>
 <script src="takip.js"></script>
+<script src="ramazan.js"></script>
+<script src="hatim-halkasi.js"></script>
+<script src="esitle.js"></script>
 <script>
 /* ================= FİHRİST ================= */
 const FIHRIST = [
@@ -1291,7 +1294,7 @@ const SES_TURN_ADRESI = TOPLULUK_API ? TOPLULUK_API + "/api/turn" : "";
 
 /* ================= HAFIZA (tarayıcıda saklanan kişisel tercihler) ================= */
 function hafizaOku(k, varsayilan){ try{ const v = localStorage.getItem(k); return v===null ? varsayilan : v; }catch(e){ return varsayilan; } }
-function hafizaYaz(k, v){ try{ if(v===null) localStorage.removeItem(k); else localStorage.setItem(k, String(v)); }catch(e){} }
+function hafizaYaz(k, v){ try{ if(v===null) localStorage.removeItem(k); else localStorage.setItem(k, String(v)); }catch(e){} if(typeof Esitle!=='undefined') Esitle.degisti(k); }
 
 /* ================= STATE ================= */
 let activeSection = 'anasayfa';
@@ -1535,7 +1538,9 @@ function route(){
       if(s) renderSurah(s, parca[2] ? Number(parca[2]) : undefined); else renderKuran();
       return;
     }
-    if(bolum==='kaza' || bolum==='aliskanlik'){ activeSection = 'anasayfa'; buildTopnav(); closeGlobalSearch(); bolum==='kaza' ? Takip.renderKaza() : Takip.renderAliskanlik(); return; }
+    if(bolum==='kaza' || bolum==='aliskanlik' || bolum==='ozet'){ activeSection = 'anasayfa'; buildTopnav(); closeGlobalSearch(); bolum==='kaza' ? Takip.renderKaza() : bolum==='ozet' ? Takip.renderOzet() : Takip.renderAliskanlik(); return; }
+    if(bolum==='ramazan'){ activeSection = 'evrad'; buildTopnav(); closeGlobalSearch(); Ramazan.render(parca[1]); return; }
+    if(bolum==='hatim-halkasi'){ activeSection = 'kuran'; buildTopnav(); closeGlobalSearch(); HatimHalkasi.render(parca[1]); return; }
     if(bolum==='mubarek-gunler'){ activeSection = 'evrad'; buildTopnav(); closeGlobalSearch(); renderMubarekGunler(parca[1]); return; }
     if(bolum==='kaynakca' && parca[1]==='kod' && parca[2]){ gotoKaynakcaEntry(parca[2]); return; }
     if(bolum==='yazilar' && parca[1]){
@@ -2011,6 +2016,7 @@ function renderMubarekGunler(anahtar){
       <div class="crumb"><b>Evrâd & Zikirler</b><span class="sep">›</span>Mübârek Gün ve Geceler</div>
       <div class="mg-giris"><h2>Mübârek Gün ve Geceler</h2>
         <p>Kandiller, Üç Aylar, Kadir Gecesi, Arefe, Bayramlar ve Âşûrâ. Bir güne dokunun; o gün ya da gece Evrâd-ı Mahmûdiyye'ye göre okunacak duâlar, kılınacak namazlar ve yapılacak ameller açılır.</p></div>
+      <a class="hh-giris-kart" href="/ramazan"><b>Ramazan İmsakiyesi</b><span>İmsak ve iftar vakitleri, fitre ve zekât hesaplama ›</span></a>
       ${Object.keys(yillar).map(y=>`<div class="ana-kart ana-kart-liste mg-yil"><div class="ana-kart-baslik">${y}</div>${yillar[y].map(x=>`
         <div class="yaklasan-satir" role="link" tabindex="0" data-git="mubarek-gunler/${x.key}"><span class="yaklasan-ad">${x.ad}</span><span class="yaklasan-tarih">${mubarekTarihYazi(x)}</span><span class="yaklasan-kalan">${mubarekKalanYazi(x)}</span></div>`).join('')}</div>`).join('')}
       ${footerHtml()}`;
@@ -2023,6 +2029,7 @@ function renderMubarekGunler(anahtar){
       <div class="mg-giris"><h2>${g.ad}</h2>
         ${ilk ? `<div class="mg-tarih"><b>${mubarekTarihYazi(ilk)}</b><span class="yaklasan-kalan">${mubarekKalanYazi(ilk)}</span></div>` : ''}
         <p>${g.not}</p></div>
+      ${['ramazan','kadir','ramazanArefe'].includes(anahtar) ? `<a class="hh-giris-kart" href="/ramazan"><b>Ramazan İmsakiyesi</b><span>İmsak ve iftar vakitleri, fitre ve zekât hesaplama ›</span></a>` : ''}
       <div class="flow-surface mg-bolumler">
         ${g.bolumler.map(b=>`<section class="mg-bolum"><h3>${b.baslik}</h3><ul>${b.ogeler.map(o=>`<li><a href="/aylik/${b.vird}/${o.i}">${escapeHtml(o.t)}</a></li>`).join('')}</ul></section>`).join('')}
       </div>
@@ -2259,12 +2266,20 @@ const VakitBildirim = (()=>{
     for(let g=0; g<30; g++){
       const t = new Date(bugun.getFullYear(), bugun.getMonth(), bugun.getDate()+g);
       const v = vakitHesapla(k.lat, k.lon, t, tz);
+      const zamanBul = (saat)=>{ if(!saat || saat.indexOf(':')<0) return null; const [hh, mm] = saat.split(':').map(Number);
+        return tz!=null ? Date.UTC(t.getFullYear(), t.getMonth(), t.getDate(), hh - tz, mm) : new Date(t.getFullYear(), t.getMonth(), t.getDate(), hh, mm).getTime(); };
+      // Ramazan günleri: sahur (imsaktan 45 dk önce) ve iftar bildirimi
+      const rGun = (a.ramazan !== false && typeof Ramazan !== 'undefined') ? Ramazan.kacinciGun(t) : 0;
+      if(rGun){
+        const im = zamanBul(v.imsak), ak = zamanBul(v.aksam);
+        if(im && im - 45*60000 > simdi) plan.push({zaman: im - 45*60000, baslik:'Sahur vakti', govde:`İmsaka 45 dakika kaldı · ${yerAdi()} · İmsak ${v.imsak}`});
+        if(ak && ak > simdi && !a.vakitler.includes('aksam')) plan.push({zaman: ak, baslik:`İftar vakti · Ramazan'ın ${rGun}. günü`, govde:`${yerAdi()} · ${v.aksam} · Allah orucunuzu kabul etsin`});
+      }
       VAKITLER.filter(x=> a.vakitler.includes(x.key)).forEach(x=>{
         const saat = v[x.key==='imsak' ? 'imsak' : x.key];
-        if(!saat || saat.indexOf(':')<0) return;
-        const [hh, mm] = saat.split(':').map(Number);
-        const zaman = tz!=null ? Date.UTC(t.getFullYear(), t.getMonth(), t.getDate(), hh - tz, mm) : new Date(t.getFullYear(), t.getMonth(), t.getDate(), hh, mm).getTime();
-        if(zaman > simdi) plan.push({zaman, baslik:x.baslik, govde:`${yerAdi()} · ${saat}${x.not ? ' · '+x.not : ''}`});
+        const zaman = zamanBul(saat); if(!zaman) return;
+        const iftar = rGun && x.key==='aksam';
+        if(zaman > simdi) plan.push({zaman, baslik: iftar ? `İftar vakti · Ramazan'ın ${rGun}. günü` : x.baslik, govde: iftar ? `${yerAdi()} · ${saat} · Allah orucunuzu kabul etsin` : `${yerAdi()} · ${saat}${x.not ? ' · '+x.not : ''}`});
         if(a.onceden > 0 && zaman - a.onceden*60000 > simdi) plan.push({zaman: zaman - a.onceden*60000, baslik:`${x.ad} vaktine ${a.onceden} dakika kaldı`, govde:`${yerAdi()} · ${x.ad} ${saat}`});
       });
     }
@@ -2402,6 +2417,7 @@ const VakitBildirim = (()=>{
           <select id="vbOnceden">${[[0,'Sadece vakit girince'],[10,'Ayrıca 10 dakika önce'],[15,'Ayrıca 15 dakika önce'],[30,'Ayrıca 30 dakika önce'],[45,'Ayrıca 45 dakika önce']].map(([v,t])=>`<option value="${v}" ${a.onceden===v?'selected':''}>${t}</option>`).join('')}</select>
         </div>
         <label class="vb-sesli"><input type="checkbox" id="vbMubarek" ${a.mubarek!==false?'checked':''}> <span><b>Mübârek gün ve geceleri hatırlat</b><small>Kandil günü sabah «Bu akşam Regâib Kandili», bayram ve arefeden bir gün önce akşam bildirim gelir.</small></span></label>
+        <label class="vb-sesli"><input type="checkbox" id="vbRamazan" ${a.ramazan!==false?'checked':''}> <span><b>Ramazan'da sahur ve iftar hatırlat</b><small>İmsaktan 45 dakika önce «Sahur vakti», akşam ezanında «İftar vakti» bildirimi gelir.</small></span></label>
         <label class="vb-sesli"><input type="checkbox" id="vbSesli" ${a.sesli?'checked':''}> <span><b>Site açıkken vakti sesli söyle</b><small>Örneğin «Öğle namazı vakti girdi». Site ekranda açık olmalıdır.</small></span></label>
         <button type="button" class="tp-link" data-vb="dinle">▶ Örnek dinle</button>
         ${/Android/i.test(navigator.userAgent) ? `<details class="vb-android"><summary>Bildirim sesini «Namaz vakti girdi» yapın (Android)</summary>
@@ -2430,6 +2446,7 @@ const VakitBildirim = (()=>{
         yeni.vakitler = [...o.querySelectorAll('.vb-vakit input:checked')].map(i=>i.value);
         yeni.onceden = Number(o.querySelector('#vbOnceden').value)||0;
         yeni.mubarek = o.querySelector('#vbMubarek').checked;
+        yeni.ramazan = o.querySelector('#vbRamazan').checked;
         if(!yeni.vakitler.length){ durum('En az bir vakit seçin.'); return; }
         b.disabled = true; durum('Hazırlanıyor…');
         try{ const r = await ac(yeni); durum(`✓ Bildirimler açık · önümüzdeki 30 gün için ${r.planlanan} bildirim planlandı`); bildirimGoster('Vakit bildirimleri açıldı.'); kapa(); pencere(); vakitBildirimDugmesiGuncelle(); }
@@ -2442,10 +2459,11 @@ const VakitBildirim = (()=>{
     });
     o.addEventListener('keydown', e=>{ if(e.key==='Escape') kapa(); });
     // Vakit ve hatırlatma seçimleri hemen kaydedilir (sesli uyarı bunları kullanır; bildirim planı «Kaydet» ile yenilenir)
-    const secimKaydet = ()=>{ const y = ayar(); y.vakitler = [...o.querySelectorAll('.vb-vakit input:checked')].map(i=>i.value); y.onceden = Number(o.querySelector('#vbOnceden').value)||0; y.mubarek = o.querySelector('#vbMubarek').checked; kaydet(y); };
+    const secimKaydet = ()=>{ const y = ayar(); y.vakitler = [...o.querySelectorAll('.vb-vakit input:checked')].map(i=>i.value); y.onceden = Number(o.querySelector('#vbOnceden').value)||0; y.mubarek = o.querySelector('#vbMubarek').checked; y.ramazan = o.querySelector('#vbRamazan').checked; kaydet(y); };
     o.querySelectorAll('.vb-vakit input').forEach(i=> i.addEventListener('change', secimKaydet));
     o.querySelector('#vbOnceden').addEventListener('change', secimKaydet);
     o.querySelector('#vbMubarek').addEventListener('change', secimKaydet);
+    o.querySelector('#vbRamazan').addEventListener('change', secimKaydet);
     o.querySelector('#vbSesli').onchange = (e)=>{
       const y = ayar(); y.sesli = e.target.checked; kaydet(y);
       if(y.sesli){ soyle('acildi', 'Sesli vakit uyarısı açıldı'); bildirimGoster('Site açıkken vakitler sesli söylenecek.'); }
@@ -2525,6 +2543,7 @@ function renderAnaSayfa(){
     ${tesrikBanner}
     ${namazVaktiWidgetHtml()}
     <div class="ana-kartlar">
+      ${Ramazan.kartHtml()}
       ${kaldiginizYerKartHtml()}
       ${hatimKartHtml()}
       ${Takip.kartlarHtml()}
@@ -2956,6 +2975,7 @@ function renderKuran(){
   document.getElementById('content').innerHTML = `
     <div class="crumb"><b>Kur'ân-ı Kerîm</b></div>
     ${kuranPaneliHtml()}
+    ${typeof HatimHalkasi!=='undefined' ? HatimHalkasi.kartHtml() : ''}
     <div class="evrad-sekmeler kuran-sekmeler" role="tablist" aria-label="Kur'ân görünümü">
       <button type="button" role="tab" class="evrad-sekme${_kuranSekme==='sure'?' aktif':''}" aria-selected="${_kuranSekme==='sure'}" data-kuran-sekme="sure">Sûreler</button>
       <button type="button" role="tab" class="evrad-sekme${_kuranSekme==='cuz'?' aktif':''}" aria-selected="${_kuranSekme==='cuz'}" data-kuran-sekme="cuz">Cüzler</button>

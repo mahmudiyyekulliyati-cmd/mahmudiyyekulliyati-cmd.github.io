@@ -47,6 +47,52 @@ const Takip = (()=>{
     else if(s.eskiHepsi){ k.borc = s.eskiHepsi; }
     kazaYaz(k); bildirimGoster('Son işlem geri alındı.'); renderKaza(true);
   }
+  /* Günlük namaz işaretleme: em_kaza.gunluk = {'YYYY-AA-GG': ['sabah',…]}, em_kaza.kapanan = [gün,…]
+     Vakti girmemiş namaz işaretlenemez. Ertesi gün işaretlenmeyen vakitler tek dokunuşla kazaya eklenir. */
+  const GUNLUK = ['sabah','ogle','ikindi','aksam','yatsi','vitir'];
+  function vakitGirdiMi(tur){
+    try{
+      const k = AKTIF_KOORDINAT || ISTANBUL_KOORDINAT, now = new Date();
+      const v = vakitHesapla(k.lat, k.lon, now, aktifTz()), cur = now.getHours() + now.getMinutes()/60;
+      const h = {sabah:v._imsakH, ogle:v._ogleH, ikindi:v._ikindiH, aksam:v._aksamH, yatsi:v._yatsiH, vitir:v._yatsiH}[tur];
+      return h==null || cur >= h;
+    }catch(e){ return true; }
+  }
+  function gunlukDegistir(tur){
+    const k = kazaOku(), g = bugunAnahtar();
+    k.gunluk = k.gunluk || {};
+    const l = k.gunluk[g] = k.gunluk[g] || [];
+    const i = l.indexOf(tur); if(i>=0) l.splice(i,1); else { l.push(tur); titresimVer(25); }
+    Object.keys(k.gunluk).forEach(x=>{ if(x < gunOnce(400)) delete k.gunluk[x]; });
+    kazaYaz(k); renderKaza(true);
+  }
+  // Dün işaretlenmemiş vakitler (yalnızca son 7 günde günlük işaretleme kullanıldıysa)
+  function dunEksik(k){
+    const g = k.gunluk || {}, dun = gunOnce(1);
+    if((k.kapanan || []).includes(dun)) return [];
+    const kullaniyor = [1,2,3,4,5,6,7].some(n=> (g[gunOnce(n)] || []).length) || (g[bugunAnahtar()] || []).length;
+    if(!kullaniyor) return [];
+    return GUNLUK.filter(t=> !(g[dun] || []).includes(t));
+  }
+  function dunKapat(kazayaEkle){
+    const k = kazaOku(), eksik = dunEksik(k);
+    if(kazayaEkle) eksik.forEach(t=>{ k.borc[t] += 1; k.gecmis.push({z: Date.now(), t, a: 1}); });
+    k.kapanan = (k.kapanan || []).concat(gunOnce(1)).slice(-30);
+    kazaYaz(k);
+    bildirimGoster(kazayaEkle ? `${eksik.length} vakit kazaya eklendi.` : 'Tamam.');
+    renderKaza(true);
+  }
+  function gunlukHtml(k){
+    const l = (k.gunluk || {})[bugunAnahtar()] || [], eksik = dunEksik(k);
+    const ad = (t)=> KAZA_TURLERI.find(x=> x.key===t).ad;
+    return `${eksik.length ? `<div class="tk-kutu tk-dun"><p>Dün işaretlenmeyen vakit${eksik.length>1?'ler':''}: <b>${eksik.map(ad).join(', ')}</b></p>
+        <div class="tp-satir"><button type="button" class="tp-btn tp-btn-ana" data-tk="dun-ekle">Kazaya ekle</button><button type="button" class="tp-btn" data-tk="dun-kapat">Kılmıştım, kapat</button></div></div>` : ''}
+      <div class="tk-kutu tk-gunluk"><div class="tk-gunluk-bas"><b>Bugünkü namazlarım</b><span>${l.length} / ${GUNLUK.length}</span></div>
+        <div class="tk-gunluk-liste">${GUNLUK.map(t=>{ const kildi = l.includes(t), girdi = vakitGirdiMi(t);
+          return `<button type="button" class="tk-gunluk-btn${kildi ? ' dolu' : ''}" data-tk="gunluk" data-tur="${t}" aria-pressed="${kildi}" ${girdi || kildi ? '' : 'disabled title="Vakti henüz girmedi"'}><i>${kildi ? '✓' : ''}</i><span>${ad(t)}</span></button>`; }).join('')}</div>
+        <p class="tk-aciklama">Kıldığınız vakitleri işaretleyin. Ertesi gün işaretlenmeyenleri tek dokunuşla kazaya ekleyebilirsiniz.</p></div>`;
+  }
+
   function bugunKilinan(k){
     const bas = new Date(); bas.setHours(0,0,0,0);
     return k.gecmis.filter(s=> s.z >= bas.getTime() && s.a < 0).length;
@@ -69,6 +115,7 @@ const Takip = (()=>{
       <div class="crumb"><b>Ana Sayfa</b><span class="sep">›</span>Kaza Takibi</div>
       ${sekmeler('kaza')}
       <div class="tk-giris"><h2>Kaza Takibi</h2><p>Kılamadığınız namazları ve tutamadığınız oruçları kaydedin; kaza ettikçe <b>«Kıldım»</b> deyin, ne kadar kaldığını görün.</p></div>
+      ${gunlukHtml(k)}
       ${bos ? `<div class="tk-kutu tk-bos"><p>Henüz kayıt yok. Kaç kazanız olduğunu biliyorsanız aşağıdaki sayılara <b>+</b> ile ekleyin, ya da yaklaşık hesaplayın:</p>
         <button type="button" class="tp-btn tp-btn-ana" data-tk="hesap">Kaza miktarını hesapla</button></div>` : `
       <div class="tk-kutu tk-ozet">
@@ -90,14 +137,18 @@ const Takip = (()=>{
         <button type="button" class="tp-link" data-tk="yedek">Yedek al</button>
         <label class="tp-link tk-dosya">Yedekten yükle<input type="file" accept="application/json" data-tk="yukle" hidden></label>
       </div>
-      <p class="tk-gizli">Kayıtlarınız yalnızca bu cihazda saklanır; kimseyle paylaşılmaz. Telefon değiştirirken «Yedek al» ile dosyayı saklayın.</p>
+      <p class="tk-gizli">Kayıtlarınız bu cihazda saklanır; kimseyle paylaşılmaz. Telefon değiştirirken «Yedek al» ile dosyayı saklayın ya da hesabınızla eşitleyin.</p>
+      ${esitleKutu()}
       ${footerHtml()}`;
-    const c = document.getElementById('content'); sekmeBagla(c);
+    const c = document.getElementById('content'); sekmeBagla(c); esitleBagla();
     c.querySelectorAll('[data-tk]').forEach(b=>{
       const is = b.dataset.tk, tur = b.dataset.tur;
       if(is==='yukle'){ b.onchange = ()=> yedekYukle(b.files[0], 'em_kaza', renderKaza); return; }
       b.onclick = ()=>{
-        if(is==='kildim') kazaIslem(tur, -1);
+        if(is==='gunluk') gunlukDegistir(tur);
+        else if(is==='dun-ekle') dunKapat(true);
+        else if(is==='dun-kapat') dunKapat(false);
+        else if(is==='kildim') kazaIslem(tur, -1);
         else if(is==='ekle') kazaIslem(tur, 1);
         else if(is==='geri') kazaGeriAl();
         else if(is==='duzelt') duzeltPenceresi(tur);
@@ -191,6 +242,7 @@ const Takip = (()=>{
             <div class="al-gunler">${gunler.map(g=>`<button type="button" class="al-gun${yapildi(a, g.anahtar, x.id) ? ' dolu' : ''}" data-al="gun" data-id="${x.id}" data-gun="${g.anahtar}" aria-pressed="${yapildi(a, g.anahtar, x.id)}" aria-label="${g.ad} ${g.gun}"><span>${g.ad}</span><i>${yapildi(a, g.anahtar, x.id) ? '✓' : g.gun}</i></button>`).join('')}</div>
             <button type="button" class="al-yaptim${bugunMu ? ' dolu' : ''}" data-al="gun" data-id="${x.id}" data-gun="${b}" aria-pressed="${bugunMu}">${bugunMu ? '✓ Yapıldı' : 'Yaptım'}</button>
           </div></div>`; }).join('')}
+        ${virdSatiri(gunler)}
       </div>
       <div class="tk-kutu al-ekle">
         <form id="alForm" class="al-form"><input id="alYeni" maxlength="60" placeholder="Yeni alışkanlık, örneğin «Teheccüd namazı kıldım»" aria-label="Yeni alışkanlık"><button type="submit" class="tp-btn tp-btn-ana">Ekle</button></form>
@@ -201,9 +253,11 @@ const Takip = (()=>{
         <button type="button" class="tp-link" data-al="yedek">Yedek al</button>
         <label class="tp-link tk-dosya">Yedekten yükle<input type="file" accept="application/json" data-al="yukle" hidden></label>
       </div>
-      <p class="tk-gizli">Kayıtlarınız yalnızca bu cihazda saklanır; kimseyle paylaşılmaz. Geçmiş günleri işaretlemek için günlere dokunun.</p>
+      <p class="tk-gizli">Kayıtlarınız bu cihazda saklanır; kimseyle paylaşılmaz. Geçmiş günleri işaretlemek için günlere dokunun.</p>
+      ${esitleKutu()}
       ${footerHtml()}`;
-    const c = document.getElementById('content'); sekmeBagla(c);
+    const c = document.getElementById('content'); sekmeBagla(c); esitleBagla();
+    const vs = c.querySelector('[data-vird-git]'); if(vs) vs.onclick = ()=> yolaGit('gunluk');
     c.querySelector('#alForm').onsubmit = (ev)=>{ ev.preventDefault(); ekle(c.querySelector('#alYeni').value); };
     c.querySelectorAll('[data-al]').forEach(n=>{
       const is = n.dataset.al;
@@ -219,6 +273,92 @@ const Takip = (()=>{
     });
     if(yerinde) window.scrollTo({top:y}); else window.scrollTo({top:0});
   }
+  // Otomatik satır: vird sayfalarındaki «Bugün okudum» işaretinden (em_okunan) gelir
+  const okunanOku = ()=> jsonOku('em_okunan', {});
+  const virdOkundu = (o, gun)=> (o[gun] || []).length > 0;
+  function virdSatiri(gunler){
+    const o = okunanOku();
+    const b = bugunAnahtar(), bugunMu = virdOkundu(o, b);
+    const s = typeof seriGunSayisi === 'function' ? seriGunSayisi() : 0;
+    const ay = b.slice(0,7), ayGun = Object.keys(o).filter(g=> g.startsWith(ay) && o[g].length).length;
+    return `<div class="al-satir al-otomatik${bugunMu ? ' al-tamam' : ''}">
+      <div class="al-ust"><div class="al-ad">Vird okudum <small>otomatik · vird sayfasındaki «Bugün okudum» işaretinden</small></div>
+        <div class="al-seri">${s ? `${s} gündür` : ''}${ayGun ? `<small>bu ay ${ayGun} gün</small>` : ''}</div></div>
+      <div class="al-alt">
+        <div class="al-gunler">${gunler.map(g=>`<span class="al-gun${virdOkundu(o, g.anahtar) ? ' dolu' : ''}"><span>${g.ad}</span><i>${virdOkundu(o, g.anahtar) ? '✓' : g.gun}</i></span>`).join('')}</div>
+        <button type="button" class="al-yaptim${bugunMu ? ' dolu' : ''}" data-vird-git>${bugunMu ? `✓ ${(o[b]||[]).length} vird` : 'Virde git ›'}</button>
+      </div></div>`;
+  }
+
+  /* ---------- AYLIK ÖZET ---------- */
+  let ozetAy = 0; // 0: bu ay, 1: geçen ay …
+  function renderOzet(){
+    setRoute('ozet');
+    const bugun = new Date(), ilk = new Date(bugun.getFullYear(), bugun.getMonth() - ozetAy, 1);
+    const ayAnahtar = tarihAnahtari(ilk).slice(0,7);
+    const ayGunSayisi = new Date(ilk.getFullYear(), ilk.getMonth()+1, 0).getDate();
+    const gecenGun = ozetAy === 0 ? bugun.getDate() : ayGunSayisi;
+    const ayAdi = `${MILADI_AYLAR[ilk.getMonth()]} ${ilk.getFullYear()}`;
+    const ayIci = (g)=> g.startsWith(ayAnahtar);
+    // Kaza
+    const k = kazaOku();
+    const bas = ilk.getTime(), son = new Date(ilk.getFullYear(), ilk.getMonth()+1, 1).getTime();
+    const kazaEdilen = {}; k.gecmis.filter(s=> s.z >= bas && s.z < son && s.a < 0).forEach(s=> kazaEdilen[s.t] = (kazaEdilen[s.t]||0) + 1);
+    const kazaToplamAy = Object.values(kazaEdilen).reduce((a,b)=> a+b, 0);
+    const gunluk = k.gunluk || {};
+    const gunlukGunler = Object.keys(gunluk).filter(ayIci);
+    const vakitSay = gunlukGunler.reduce((a,g)=> a + gunluk[g].filter(t=> t!=='vitir').length, 0);
+    // Alışkanlık
+    const a = alOku();
+    const alSatir = a.liste.map(x=>{ const n = Object.keys(a.gunler).filter(g=> ayIci(g) && a.gunler[g].includes(x.id)).length; return {ad:x.ad, n}; });
+    // Vird
+    const o = okunanOku();
+    const virdGun = Object.keys(o).filter(g=> ayIci(g) && o[g].length).length;
+    const virdAdet = Object.keys(o).filter(ayIci).reduce((t,g)=> t + o[g].length, 0);
+    // Zikir
+    const df = jsonOku('em_zikir_defter', {gun:{}, tur:{}});
+    const zikirGun = Object.keys(df.gun || {}).filter(ayIci);
+    const zikirToplam = zikirGun.reduce((t,g)=> t + Object.values(df.gun[g]).reduce((x,y)=> x+y, 0), 0);
+    const zikirTur = zikirGun.reduce((t,g)=> t + Object.values((df.tur||{})[g] || {}).reduce((x,y)=> x+y, 0), 0);
+    // Kur'ân
+    const kr = jsonOku('em_kuran', {});
+    const hatimAy = (kr.hatimler || []).filter(h=> h.bitis && ayIci(h.bitis)).length;
+
+    const yuzde = (n, t)=> t ? Math.round(n/t*100) : 0;
+    const satir = (ad, n, t, ek)=> `<div class="oz-satir"><div class="oz-ad">${e(ad)}</div><div class="oz-cubuk"><span style="width:${Math.min(100, yuzde(n, t))}%"></span></div><div class="oz-sayi">${ek || `${n} / ${t}`}</div></div>`;
+    const bosMu = !kazaToplamAy && !vakitSay && !alSatir.some(x=> x.n) && !virdGun && !zikirToplam && !hatimAy;
+    document.getElementById('content').innerHTML = `
+      <div class="crumb"><b>Ana Sayfa</b><span class="sep">›</span>Aylık Özet</div>
+      ${sekmeler('ozet')}
+      <div class="tk-giris"><h2>Aylık Özet</h2>
+        <div class="oz-ay"><button type="button" class="tp-link" data-oz="onceki" aria-label="Önceki ay">‹</button><b>${ayAdi}</b><button type="button" class="tp-link" data-oz="sonraki" aria-label="Sonraki ay" ${ozetAy===0 ? 'disabled' : ''}>›</button></div></div>
+      ${bosMu ? `<div class="tk-kutu tk-bos"><p>Bu ay için henüz kayıt yok. Vird okudukça, zikir çektikçe, kaza kıldıkça ve alışkanlıklarınızı işaretledikçe özetiniz burada oluşur.</p></div>` : `
+      <div class="tk-kutu tk-ozet"><div class="tk-ozet-sayilar">
+        <div><b>${virdGun}</b><span>gün vird okundu</span></div>
+        <div><b>${sayi(zikirToplam)}</b><span>zikir</span></div>
+        <div><b>${sayi(kazaToplamAy)}</b><span>kaza kılındı</span></div>
+      </div><div class="tk-not">${ayAdi} · ${gecenGun} gün</div></div>
+      <div class="tk-kutu oz-kutu"><h3>İbadetler</h3>
+        ${satir('Vird okunan gün', virdGun, gecenGun)}
+        ${virdAdet ? `<div class="oz-not">Toplam ${virdAdet} vird okundu olarak işaretlendi.</div>` : ''}
+        ${gunlukGunler.length ? satir('Vaktinde işaretlenen namaz', vakitSay, gecenGun*5) : ''}
+        ${zikirToplam ? satir('Zikir çekilen gün', zikirGun.length, gecenGun, `${zikirGun.length} gün`) : ''}
+        ${zikirTur ? `<div class="oz-not">${sayi(zikirTur)} tur tamamlandı.</div>` : ''}
+        ${hatimAy ? `<div class="oz-not">✓ Bu ay ${hatimAy} hatim tamamlandı. Allah kabul etsin.</div>` : ''}
+      </div>
+      ${alSatir.length ? `<div class="tk-kutu oz-kutu"><h3>Alışkanlıklar</h3>${alSatir.map(x=> satir(x.ad, x.n, gecenGun)).join('')}</div>` : ''}
+      ${kazaToplamAy ? `<div class="tk-kutu oz-kutu"><h3>Kılınan kazalar</h3>${KAZA_TURLERI.filter(t=> kazaEdilen[t.key]).map(t=> `<div class="oz-satir oz-duz"><div class="oz-ad">${t.ad}</div><div class="oz-sayi">${sayi(kazaEdilen[t.key])}</div></div>`).join('')}</div>` : ''}`}
+      <p class="tk-gizli">Özet, bu cihazdaki kayıtlardan hesaplanır.</p>
+      ${esitleKutu()}
+      ${footerHtml()}`;
+    const c = document.getElementById('content'); sekmeBagla(c); esitleBagla();
+    c.querySelector('[data-oz="onceki"]').onclick = ()=>{ if(ozetAy < 12){ ozetAy++; renderOzet(); } };
+    c.querySelector('[data-oz="sonraki"]').onclick = ()=>{ if(ozetAy > 0){ ozetAy--; renderOzet(); } };
+    window.scrollTo({top:0});
+  }
+  const esitleKutu = ()=> typeof Esitle !== 'undefined' ? Esitle.kutuHtml() : '';
+  const esitleBagla = ()=>{ if(typeof Esitle !== 'undefined') Esitle.bagla(); };
+
   function ekle(ad){
     ad = String(ad||'').replace(/\s+/g,' ').trim().slice(0,60); if(!ad) return;
     const a = alOku();
@@ -253,11 +393,13 @@ const Takip = (()=>{
     const alYazi = !a.liste.length ? 'Günlük amellerinizi işaretleyin' : n===a.liste.length ? '✓ Bugün hepsi tamam' : `Bugün ${n} / ${a.liste.length}`;
     return `<div class="ana-kart ana-kart-liste tk-ana-kart"><div class="ana-kart-baslik">Kaza ve Alışkanlık Takibi</div>
       <div class="yaklasan-satir" role="link" tabindex="0" data-git="kaza"><span class="yaklasan-ad">Kaza Takibi</span><span class="yaklasan-tarih">${kazaYazi}</span><span class="yaklasan-kalan">Aç ›</span></div>
-      <div class="yaklasan-satir" role="link" tabindex="0" data-git="aliskanlik"><span class="yaklasan-ad">Alışkanlıklarım</span><span class="yaklasan-tarih">${alYazi}</span><span class="yaklasan-kalan">Aç ›</span></div></div>`;
+      <div class="yaklasan-satir" role="link" tabindex="0" data-git="aliskanlik"><span class="yaklasan-ad">Alışkanlıklarım</span><span class="yaklasan-tarih">${alYazi}</span><span class="yaklasan-kalan">Aç ›</span></div>
+      <div class="yaklasan-satir" role="link" tabindex="0" data-git="ozet"><span class="yaklasan-ad">Aylık Özet</span><span class="yaklasan-tarih">${MILADI_AYLAR[new Date().getMonth()]} ayındaki ibadetleriniz</span><span class="yaklasan-kalan">Aç ›</span></div></div>`;
   }
   const sekmeler = (aktif)=> `<div class="evrad-sekmeler tk-sekmeler" role="tablist" aria-label="Takip">
     <button type="button" role="tab" class="evrad-sekme${aktif==='kaza'?' aktif':''}" aria-selected="${aktif==='kaza'}" data-tk-git="kaza">Kaza Takibi</button>
-    <button type="button" role="tab" class="evrad-sekme${aktif==='aliskanlik'?' aktif':''}" aria-selected="${aktif==='aliskanlik'}" data-tk-git="aliskanlik">Alışkanlıklarım</button></div>`;
+    <button type="button" role="tab" class="evrad-sekme${aktif==='aliskanlik'?' aktif':''}" aria-selected="${aktif==='aliskanlik'}" data-tk-git="aliskanlik">Alışkanlıklarım</button>
+    <button type="button" role="tab" class="evrad-sekme${aktif==='ozet'?' aktif':''}" aria-selected="${aktif==='ozet'}" data-tk-git="ozet">Aylık Özet</button></div>`;
   function sekmeBagla(c){ c.querySelectorAll('[data-tk-git]').forEach(b=> b.onclick = ()=> yolaGit(b.dataset.tkGit)); }
 
   // Stil
@@ -316,7 +458,36 @@ const Takip = (()=>{
 .al-oneriler{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
 .al-oneri{ font-family:'Salavat','Inter',sans-serif; font-size:12.5px; padding:6px 11px; border-radius:100px; border:1px solid var(--gold-soft); background:var(--info-bg); color:var(--ink-soft); cursor:pointer; }
 .al-oneri:hover{ border-color:var(--crimson); color:var(--crimson-dark); }
+.tk-gunluk-bas{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+.tk-gunluk-bas b{ font-family:'Salavat','Cormorant Garamond',serif; font-size:1.15rem; color:var(--ink); }
+.tk-gunluk-bas span{ font-family:'Salavat','Inter',sans-serif; font-weight:700; color:var(--crimson-dark); font-variant-numeric:lining-nums; }
+.tk-gunluk-liste{ display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
+.tk-gunluk-btn{ display:flex; flex-direction:column; align-items:center; gap:4px; background:none; border:none; padding:0; cursor:pointer; color:var(--ink); font-family:'Salavat','Inter',sans-serif; font-size:12px; }
+.tk-gunluk-btn i{ font-style:normal; width:40px; height:40px; border-radius:50%; border:1.5px solid var(--line); background:var(--paper); display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:700; }
+.tk-gunluk-btn.dolu i{ background:var(--crimson); border-color:var(--crimson); color:var(--on-accent); }
+.tk-gunluk-btn:disabled{ opacity:.4; cursor:default; }
+.tk-gunluk .tk-aciklama{ margin:10px 0 0; text-align:center; }
+.tk-dun{ border-color:var(--gold-soft); background:var(--info-bg); text-align:center; }
+.tk-dun p{ margin:0 0 10px; }
+.tk-dun .tp-satir{ justify-content:center; flex-wrap:wrap; gap:8px; }
+.al-otomatik{ border-style:dashed; }
+.al-otomatik .al-ad small{ display:block; font-family:'Salavat','Inter',sans-serif; font-size:11px; font-weight:400; color:var(--ink-soft); }
+.al-otomatik .al-gun{ cursor:default; }
+.oz-ay{ display:flex; align-items:center; justify-content:center; gap:14px; font-family:'Salavat','Inter',sans-serif; font-size:1.05rem; }
+.oz-ay .tp-link{ font-size:1.4rem; padding:0 8px; }
+.oz-ay .tp-link:disabled{ opacity:.3; }
+.oz-kutu h3{ font-family:'Salavat','Cormorant Garamond',serif; color:var(--crimson-dark); font-size:1.2rem; margin:0 0 10px; }
+.oz-satir{ display:grid; grid-template-columns:minmax(0,1.3fr) 1fr auto; align-items:center; gap:10px; padding:6px 0; border-top:1px solid var(--line); }
+.oz-satir:first-of-type{ border-top:none; }
+.oz-satir.oz-duz{ grid-template-columns:1fr auto; }
+.oz-ad{ font-size:14px; color:var(--ink); }
+.oz-cubuk{ height:7px; border-radius:7px; background:var(--crimson-wash); overflow:hidden; }
+.oz-cubuk span{ display:block; height:100%; background:var(--crimson); border-radius:7px; }
+.oz-sayi{ font-family:'Salavat','Inter',sans-serif; font-weight:700; color:var(--crimson-dark); font-size:13px; font-variant-numeric:lining-nums; white-space:nowrap; text-align:right; }
+.oz-not{ font-size:12.5px; color:var(--ink-soft); padding:2px 0 6px; }
 @media (max-width:520px){
+  .tk-gunluk-btn i{ width:36px; height:36px; }
+  .oz-satir{ grid-template-columns:1fr auto; } .oz-satir .oz-cubuk{ grid-column:1 / -1; order:3; }
   .tk-satir{ grid-template-columns:1fr auto auto; padding:10px 10px 10px 14px; gap:8px; }
   .tk-satir .tk-ad{ grid-column:1 / -1; display:flex; justify-content:space-between; align-items:baseline; }
   .tk-satir .tk-sayi{ text-align:left; }
@@ -326,5 +497,5 @@ const Takip = (()=>{
 }`;
   document.head.appendChild(css);
 
-  return { renderKaza, renderAliskanlik, kartlarHtml };
+  return { renderKaza, renderAliskanlik, renderOzet, kartlarHtml };
 })();

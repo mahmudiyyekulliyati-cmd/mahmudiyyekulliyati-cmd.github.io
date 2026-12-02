@@ -18,9 +18,12 @@ const BOLUM_ACIKLAMALARI = {
   uygulama: "Evrâd-ı Mahmûdiyye'yi telefonunuza uygulama olarak kurun.",
   kaza: "Kaza namazlarınızı ve oruçlarınızı kaydedin, kıldıkça işaretleyin; ne kadar kaldığını görün.",
   aliskanlik: "Teheccüd, Kur'ân, vird, salevât gibi günlük amellerinizi işaretleyin; devamlılığınızı takip edin.",
+  ozet: "Aylık özet: okunan virdler, çekilen zikirler, kılınan kazalar ve alışkanlıklarınızın devamlılığı.",
+  ramazan: "Ramazan imsakiyesi: il il imsak ve iftar vakitleri, iftar ve sahur geri sayımı, fitre ve zekât hesaplama.",
+  'hatim-halkasi': "Hatim Halkası: kardeşlerinizle 30 cüzü paylaşarak birlikte hatim edin; cüz alın, okuyunca işaretleyin.",
   gizlilik: "Gizlilik politikası ve kişisel verilerin korunması (KVKK) aydınlatma metni."
 };
-const BOLUM_ADLARI = { kaza:'Kaza Takibi', aliskanlik:'Alışkanlıklarım', sohbet:'Sohbet Odaları', resimler:'Resimler', profil:'Profilim', uye:'Üye Profili', uygulama:'Uygulamayı Kur', gizlilik:'Gizlilik Politikası' };
+const BOLUM_ADLARI = { kaza:'Kaza Takibi', aliskanlik:'Alışkanlıklarım', ozet:'Aylık Özet', 'hatim-halkasi':'Hatim Halkası', sohbet:'Sohbet Odaları', resimler:'Resimler', profil:'Profilim', uye:'Üye Profili', uygulama:'Uygulamayı Kur', gizlilik:'Gizlilik Politikası' };
 
 function _kisalt(t, n){ t = String(t).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n-1).replace(/[\s,;·.]+\S*$/, '') + '…' : t; }
 function _sure(no){ return QURAN_DATA.surahs.find(s=> s.no === no); }
@@ -65,6 +68,11 @@ function sayfaBilgisi(yol){
     if(g) return sonuc(`${g.ad} · Mübârek Gün ve Geceler`, `${g.ad}: ${g.not} Evrâd-ı Mahmûdiyye'ye göre bu ${g.tur === 'kandil' ? 'gece' : 'gün'} okunacak duâlar, kılınacak namazlar ve yapılacak ameller.`);
     return sonuc('Mübârek Gün ve Geceler', "Kandiller, Üç Aylar, Kadir Gecesi, Arefe, Bayramlar ve Âşûrâ: tarihleri ve Evrâd-ı Mahmûdiyye'ye göre okunacak duâ, namaz ve ameller.");
   }
+  if(b === 'ramazan'){
+    if(p[1] === 'zekat') return sonuc('Fitre ve Zekât Hesaplama · Ramazân-ı Şerîf', 'Fitre, fidye ve zekât hesaplayıcı: nisap (80,18 gram altın) kontrolü ve verilecek zekât miktarı. Hesap cihazınızda yapılır.');
+    return sonuc('Ramazan İmsakiyesi · Ramazân-ı Şerîf', BOLUM_ACIKLAMALARI.ramazan);
+  }
+  if(b === 'hatim-halkasi' && p[1]) return sonuc('Hatim Halkası', 'Bu hatme katılın: boştaki bir cüzü alın, okuyunca «Okudum» deyin. 30 cüz okununca hatim tamamlanır.');
   if(b === 'kaynakca' && p[1]){
     if(p[1] === 'kod' && p[2]) return sonuc(`Kaynak ${p[2]} · Kaynakça`, `${p[2]} kodlu kaynak: Evrâd-ı Mahmûdiyye'deki rivâyetin kaynağı ve kitap sayfası.`);
     const it = FIHRIST.flatMap(g=> g.items).find(i=> i.no === Number(p[1]));
