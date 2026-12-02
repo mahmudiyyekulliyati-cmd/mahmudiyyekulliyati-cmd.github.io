@@ -67,6 +67,7 @@ const Takip = (()=>{
     const bugun = bugunKilinan(k);
     document.getElementById('content').innerHTML = `
       <div class="crumb"><b>Ana Sayfa</b><span class="sep">›</span>Kaza Takibi</div>
+      ${sekmeler('kaza')}
       <div class="tk-giris"><h2>Kaza Takibi</h2><p>Kılamadığınız namazları ve tutamadığınız oruçları kaydedin; kaza ettikçe <b>«Kıldım»</b> deyin, ne kadar kaldığını görün.</p></div>
       ${bos ? `<div class="tk-kutu tk-bos"><p>Henüz kayıt yok. Kaç kazanız olduğunu biliyorsanız aşağıdaki sayılara <b>+</b> ile ekleyin, ya da yaklaşık hesaplayın:</p>
         <button type="button" class="tp-btn tp-btn-ana" data-tk="hesap">Kaza miktarını hesapla</button></div>` : `
@@ -91,7 +92,7 @@ const Takip = (()=>{
       </div>
       <p class="tk-gizli">Kayıtlarınız yalnızca bu cihazda saklanır; kimseyle paylaşılmaz. Telefon değiştirirken «Yedek al» ile dosyayı saklayın.</p>
       ${footerHtml()}`;
-    const c = document.getElementById('content');
+    const c = document.getElementById('content'); sekmeBagla(c);
     c.querySelectorAll('[data-tk]').forEach(b=>{
       const is = b.dataset.tk, tur = b.dataset.tur;
       if(is==='yukle'){ b.onchange = ()=> yedekYukle(b.files[0], 'em_kaza', renderKaza); return; }
@@ -178,6 +179,7 @@ const Takip = (()=>{
     const mevcut = new Set(a.liste.map(x=> x.ad));
     document.getElementById('content').innerHTML = `
       <div class="crumb"><b>Ana Sayfa</b><span class="sep">›</span>Alışkanlıklarım</div>
+      ${sekmeler('aliskanlik')}
       <div class="tk-giris"><h2>Alışkanlıklarım</h2><p>Devam etmek istediğiniz amelleri ekleyin; her gün yaptıkça işaretleyin. <i>«Amellerin Allah katında en sevimlisi, az da olsa devamlı olanıdır.»</i></p></div>
       ${a.liste.length ? `<div class="tk-kutu tk-ozet tk-ozet-al"><b>${tamam} / ${a.liste.length}</b><span>bugün tamamlandı</span></div>` : ''}
       <div class="al-liste">${a.liste.map(x=>{
@@ -201,7 +203,7 @@ const Takip = (()=>{
       </div>
       <p class="tk-gizli">Kayıtlarınız yalnızca bu cihazda saklanır; kimseyle paylaşılmaz. Geçmiş günleri işaretlemek için günlere dokunun.</p>
       ${footerHtml()}`;
-    const c = document.getElementById('content');
+    const c = document.getElementById('content'); sekmeBagla(c);
     c.querySelector('#alForm').onsubmit = (ev)=>{ ev.preventDefault(); ekle(c.querySelector('#alYeni').value); };
     c.querySelectorAll('[data-al]').forEach(n=>{
       const is = n.dataset.al;
@@ -242,16 +244,27 @@ const Takip = (()=>{
     }).catch(()=> bildirimGoster('Bu dosya geçerli bir yedek değil.'));
   }
 
-  // Ana sayfa kartları (kayıt yoksa iki sayfayı tanıtan tek kart)
+  // Ana sayfa: «Kaza ve Alışkanlık» kartı, iki satır (her zaman görünür)
   function kartlarHtml(){
-    const k = kazaKartHtml(), a = alKartHtml();
-    if(k || a) return k + a;
-    return `<div class="ana-kart" data-git="aliskanlik"><div class="ana-kart-baslik">Kaza ve Alışkanlık Takibi</div><div class="ana-kart-isim">Kaza namaz ve oruçlarınızı, günlük amellerinizi takip edin</div></div>`;
+    const k = kazaOku(), t = kazaToplam(k), a = alOku(), b = bugunAnahtar();
+    const kazaYazi = (!t.namaz && !t.oruc) ? (t.kNamaz || t.kOruc ? '✓ Kayıtlı kaza kalmadı' : 'Kaza namaz ve oruçlarınızı kaydedin')
+      : `${t.namaz ? sayi(t.namaz)+' namaz' : ''}${t.namaz && t.oruc ? ' · ' : ''}${t.oruc ? sayi(t.oruc)+' oruç' : ''} kaldı`;
+    const n = a.liste.filter(x=> yapildi(a, b, x.id)).length;
+    const alYazi = !a.liste.length ? 'Günlük amellerinizi işaretleyin' : n===a.liste.length ? '✓ Bugün hepsi tamam' : `Bugün ${n} / ${a.liste.length}`;
+    return `<div class="ana-kart ana-kart-liste tk-ana-kart"><div class="ana-kart-baslik">Kaza ve Alışkanlık Takibi</div>
+      <div class="yaklasan-satir" role="link" tabindex="0" data-git="kaza"><span class="yaklasan-ad">Kaza Takibi</span><span class="yaklasan-tarih">${kazaYazi}</span><span class="yaklasan-kalan">Aç ›</span></div>
+      <div class="yaklasan-satir" role="link" tabindex="0" data-git="aliskanlik"><span class="yaklasan-ad">Alışkanlıklarım</span><span class="yaklasan-tarih">${alYazi}</span><span class="yaklasan-kalan">Aç ›</span></div></div>`;
   }
+  const sekmeler = (aktif)=> `<div class="evrad-sekmeler tk-sekmeler" role="tablist" aria-label="Takip">
+    <button type="button" role="tab" class="evrad-sekme${aktif==='kaza'?' aktif':''}" aria-selected="${aktif==='kaza'}" data-tk-git="kaza">Kaza Takibi</button>
+    <button type="button" role="tab" class="evrad-sekme${aktif==='aliskanlik'?' aktif':''}" aria-selected="${aktif==='aliskanlik'}" data-tk-git="aliskanlik">Alışkanlıklarım</button></div>`;
+  function sekmeBagla(c){ c.querySelectorAll('[data-tk-git]').forEach(b=> b.onclick = ()=> yolaGit(b.dataset.tkGit)); }
 
   // Stil
   const css = document.createElement('style');
   css.textContent = `
+.tk-sekmeler{ justify-content:center; margin-bottom:14px; }
+.tk-ana-kart .yaklasan-kalan{ min-width:0; }
 .tk-giris{ text-align:center; max-width:640px; margin:4px auto 18px; }
 .tk-giris h2{ font-family:'Salavat','Cormorant Garamond',serif; color:var(--crimson-dark); font-size:1.9rem; margin:6px 0 8px; }
 .tk-giris p{ color:var(--ink-soft); line-height:1.6; margin:0; }
