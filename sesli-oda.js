@@ -1,9 +1,9 @@
 /* =====================================================================
    SESLİ SOHBET MOTORU (WebRTC)
    - Odadaki herkes herkese doğrudan bağlanır ("mesh"); oda başına en fazla 8 kişi.
-   - Bağlantı kurma mesajları (teklif / cevap / aday) Firestore üzerinden iletilir;
-     ses verisi Firestore'a gitmez, doğrudan üyeler arasında (gerekirse TURN üzerinden) akar.
-   - Bu dosya altyapıdan bağımsızdır: Firestore işlemleri "adaptor" ile verilir.
+   - Bağlantı kurma mesajları (teklif / cevap / aday) topluluk sunucusu üzerinden iletilir;
+     ses verisi sunucuya gitmez, doğrudan üyeler arasında (gerekirse TURN üzerinden) akar.
+   - Bu dosya altyapıdan bağımsızdır: sunucu işlemleri "adaptor" ile verilir.
    ===================================================================== */
 const SesMotoru = (()=>{
   const SES_KISITI = { audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true }, video:false };

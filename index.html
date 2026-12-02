@@ -628,7 +628,6 @@ html{ scrollbar-color:var(--scroll-thumb) var(--paper); }
 .tp-sekmeler{ display:flex; border:1px solid var(--line); border-radius:100px; padding:3px; margin-bottom:14px; }
 .tp-sekmeler button{ flex:1; font-family:'Salavat','Inter',sans-serif; font-size:13px; font-weight:600; padding:8px; border:none; border-radius:100px; background:none; color:var(--ink-soft); cursor:pointer; }
 .tp-sekmeler button.aktif{ background:var(--crimson); color:var(--on-accent); }
-.tp-google{ width:100%; justify-content:center; color:var(--ink); padding:10px 16px; }
 .tp-ayirici{ display:flex; align-items:center; gap:10px; margin:14px 0 4px; font-family:'Salavat','Inter',sans-serif; font-size:11.5px; color:var(--ink-soft); }
 .tp-ayirici::before, .tp-ayirici::after{ content:""; flex:1; height:1px; background:var(--line); }
 @media (max-width:640px){
@@ -1647,8 +1646,21 @@ function gregorianToJD(y,m,d){
 // Diyanet'in "Dinî Günler / Hicrî Takvim" ilanındaki her hicrî ayın 1. gününün MİLÂDÎ tarihini buraya girin.
 // Anahtar "hicriYıl-ay", değer "YYYY-AA-GG". Bir tarih bu tablodaki bir ayın içine düşüyorsa (en fazla 30 gün)
 // hesap yerine doğrudan bu tablo kullanılır; tablo dışında kalan tarihlerde yukarıdaki HICRI_DUZELTME'li hesap devreye girer.
-// Örnek:  "1448-6": "2026-11-12",   "1448-7": "2026-12-12",
+// Kaynak (3.12.2026): 1447-8 … 1448-7 Diyanet namazvakitleri.diyanet.gov.tr yıllık tablosundaki hicrî tarihler;
+// 1448-8 sonrası Diyanet dinî günler listesinden (Berât, Ramazan, Bayram, Hicrî Yılbaşı, Mevlid, Üç Aylar) çıkarıldı.
+// «*» işaretliler listede doğrudan yok: yeni ay anından Diyanet'in 2026'daki ay başlarına uyan kuralla
+// (kavuşum 12:00 UT'den önceyse ertesi gün, sonraysa iki gün sonra) bulundu ve komşu ayların 29/30 gün uzunluğuna uyuyor.
+// Her yıl Diyanet yeni dinî günleri ilân edince kontrol edin.
 const HICRI_AY_BASLANGICLARI = {
+  "1447-8": "2026-01-20", "1447-9": "2026-02-19", "1447-10": "2026-03-20", "1447-11": "2026-04-18", "1447-12": "2026-05-18",
+  "1448-1": "2026-06-16", "1448-2": "2026-07-15", "1448-3": "2026-08-14", "1448-4": "2026-09-12", "1448-5": "2026-10-12",
+  "1448-6": "2026-11-10", "1448-7": "2026-12-10", "1448-8": "2027-01-09", "1448-9": "2027-02-08", "1448-10": "2027-03-09",
+  "1448-11": "2027-04-08" /* * */, "1448-12": "2027-05-07",
+  "1449-1": "2027-06-06", "1449-2": "2027-07-05", "1449-3": "2027-08-03", "1449-4": "2027-09-02" /* * */, "1449-5": "2027-10-01" /* * */,
+  "1449-6": "2027-10-31" /* * */, "1449-7": "2027-11-29", "1449-8": "2027-12-29", "1449-9": "2028-01-28", "1449-10": "2028-02-26",
+  "1449-11": "2028-03-27", "1449-12": "2028-04-26",
+  "1450-1": "2028-05-25", "1450-2": "2028-06-24" /* * */, "1450-3": "2028-07-23", "1450-4": "2028-08-21" /* * */, "1450-5": "2028-09-20" /* * */,
+  "1450-6": "2028-10-19" /* * */, "1450-7": "2028-11-18", "1450-8": "2028-12-17", "1450-9": "2029-01-16" /* * */
 };
 const _HICRI_TABLO = Object.keys(HICRI_AY_BASLANGICLARI).map(k=>{
   const [hy,hm] = k.split('-').map(Number);
@@ -1770,53 +1782,71 @@ function tesrikTekbirDurumu(h){
 // tzOverride verilirse cihazın kendi saat dilimi yerine o kullanılır — İstanbul yedeğinde
 // cihazın saat dilimi (kullanıcının gerçek konumu neresi olursa olsun) yanlış sonuç verebileceği
 // için İstanbul'un sabit dilimi (+3, DST yok) açıkça geçilir.
+// Güneşin konumu (Meeus, «Astronomical Algorithms» bölüm 25, düşük hassasiyet ~0,01°): verilen Julian günü anında
+// sapma açısı (derece) ve zaman denklemi (saat).
+function gunesKonumu(jd){
+  const rad = Math.PI/180, deg = 180/Math.PI, T = (jd-2451545)/36525;
+  const L0 = (280.46646 + T*(36000.76983 + 0.0003032*T)) % 360;
+  const M = 357.52911 + T*(35999.05029 - 0.0001537*T);
+  const e = 0.016708634 - T*(0.000042037 + 0.0000001267*T);
+  const C = Math.sin(M*rad)*(1.914602 - T*(0.004817 + 0.000014*T)) + Math.sin(2*M*rad)*(0.019993 - 0.000101*T) + Math.sin(3*M*rad)*0.000289;
+  const om = 125.04 - 1934.136*T, lam = L0 + C - 0.00569 - 0.00478*Math.sin(om*rad);
+  const eps = 23 + (26 + (21.448 - T*(46.815 + T*(0.00059 - T*0.001813)))/60)/60 + 0.00256*Math.cos(om*rad);
+  const decl = Math.asin(Math.sin(eps*rad)*Math.sin(lam*rad)) * deg;
+  const y = Math.tan(eps*rad/2)**2;
+  const E = y*Math.sin(2*L0*rad) - 2*e*Math.sin(M*rad) + 4*e*y*Math.sin(M*rad)*Math.cos(2*L0*rad) - 0.5*y*y*Math.sin(4*L0*rad) - 1.25*e*e*Math.sin(2*M*rad);
+  return {decl, eqt: E*deg/15};
+}
+// Diyanet'e uyum düzeltmesi (dakika), yılın gününe göre: sabit (temkin) + 4 harmonik.
+// Diyanet'in 2026 yıllık vakit tablosundan (İstanbul, Ankara, İzmir) en küçük kareler ile çıkarıldı (3.12.2026);
+// Antalya ve Tekirdağ'da sınandı: vakitlerin %93–96'sı aynı dakika, en büyük sapma 0,7 dk.
+// Ardından GUVENLI_PAY kadar güvenli yöne kaydırılır: imsak ve güneş hiçbir zaman Diyanet'ten geç,
+// öğle/ikindi/akşam/yatsı hiçbir zaman Diyanet'ten erken çıkmaz (sınamada 1.835 günün hiçbirinde).
+const VAKIT_DUZELTME = {
+  imsak:  [0.06, 0.0409, 0.1242, -0.053, -0.0028, -0.0499, 0.0081, 0.0159, 0.0353],
+  gunes:  [-6.9623, -0.0046, 0.2096, -0.0266, 0.0597, -0.0149, -0.0036, -0.0172, 0.0345],
+  ogle:   [5.0302, -0.0675, 0.0056, -0.1414, 0.0466, -0.0225, -0.0119, -0.0149, 0.0284],
+  ikindi: [4.0735, -0.1541, -0.4545, -0.2265, -0.0909, -0.0139, -0.0185, 0.006, -0.0066],
+  aksam:  [7.0372, -0.214, -0.9584, -0.2201, 0.098, -0.0557, -0.0985, -0.016, -0.0195],
+  yatsi:  [0.0585, -0.3255, -1.1648, -0.1303, 0.2789, -0.0765, -0.1591, 0.0378, 0.0242]
+};
+const GUVENLI_PAY = 0.25; // dakika
 function vakitHesapla(lat, lon, date, tzOverride){
   const rad = Math.PI/180, deg = 180/Math.PI;
-  const jd0 = gregorianToJD(date.getFullYear(), date.getMonth()+1, date.getDate());
-  const D = jd0 - 2451545.0;
-  const g = (357.529 + 0.98560028*D) % 360;
-  const q = (280.459 + 0.98564736*D) % 360;
-  const L = (q + 1.915*Math.sin(g*rad) + 0.020*Math.sin(2*g*rad)) % 360;
-  const e = 23.439 - 0.00000036*D;
-  const decl = Math.asin(Math.sin(e*rad)*Math.sin(L*rad)) * deg;
-  const RA = Math.atan2(Math.cos(e*rad)*Math.sin(L*rad), Math.cos(L*rad)) * deg / 15;
-  let eqt = q/15 - (((RA%24)+24)%24);
-  if(eqt > 12) eqt -= 24; if(eqt < -12) eqt += 24;
+  const Y = date.getFullYear(), Mo = date.getMonth()+1, Dg = date.getDate();
+  const jdGece = gregorianToJD(Y, Mo, Dg) - 0.5; // o günün 00:00 UT'si
   const tzOffset = (tzOverride!=null) ? tzOverride : -date.getTimezoneOffset()/60;
-  const noon = 12 + tzOffset - lon/15 - eqt;
-  function sunAngleH(alphaDeg){
-    // alphaDeg: ufkun altındaki açı (derece, pozitif değer)
-    const cosH = (-Math.sin(alphaDeg*rad) - Math.sin(lat*rad)*Math.sin(decl*rad)) / (Math.cos(lat*rad)*Math.cos(decl*rad));
-    if(cosH > 1 || cosH < -1) return null;
-    return Math.acos(cosH) * deg / 15;
+  const gun = (Date.UTC(Y, Mo-1, Dg) - Date.UTC(Y, 0, 0)) / 864e5, w = 2*Math.PI*gun/365.25;
+  function duzeltme(k){ const c = VAKIT_DUZELTME[k]; let t = c[0]; for(let n=1; n<=4; n++) t += c[2*n-1]*Math.cos(n*w) + c[2*n]*Math.sin(n*w); return t/60; }
+  // Olayın yerel saati: güneşin konumu olay anında yeniden hesaplanarak (3 tekrar) bulunur.
+  function olay(irtifa, yon){ // irtifa: derece (ufkun altı negatif) ya da 'ikindi'; yon: -1 sabah, +1 akşam, 0 öğle
+    let h = 12 + 6*yon;
+    for(let i=0; i<4; i++){
+      const s = gunesKonumu(jdGece + (h - tzOffset)/24);
+      const ogle = 12 + tzOffset - lon/15 - s.eqt;
+      if(yon === 0){ h = ogle; continue; }
+      const alt = irtifa === 'ikindi' ? Math.atan(1/(1 + Math.tan(Math.abs(lat - s.decl)*rad)))*deg : irtifa;
+      const cosH = (Math.sin(alt*rad) - Math.sin(lat*rad)*Math.sin(s.decl*rad)) / (Math.cos(lat*rad)*Math.cos(s.decl*rad));
+      if(cosH > 1 || cosH < -1) return null;
+      h = ogle + yon*Math.acos(cosH)*deg/15;
+    }
+    return h;
   }
-  function asrH_hesapla(){
-    const t = 1; // Şâfiî/standart gölge çarpanı
-    const asrAlt = Math.atan(1/(t+Math.tan(Math.abs(lat-decl)*rad))) * deg; // ufuk üstü irtifa
-    const cosH = (Math.sin(asrAlt*rad) - Math.sin(lat*rad)*Math.sin(decl*rad)) / (Math.cos(lat*rad)*Math.cos(decl*rad));
-    if(cosH > 1 || cosH < -1) return null;
-    return Math.acos(cosH) * deg / 15;
-  }
-  const fajrH = sunAngleH(18);
-  const sunriseH = sunAngleH(0.833);
-  const asrH = asrH_hesapla();
-  const maghribH = sunAngleH(0.833);
-  const ishaH = sunAngleH(17);
+  const noon = olay(0, 0);
+  // guv: güvenli yön (−1: erken göstermek güvenli, +1: geç göstermek güvenli)
+  function vakit(k, ham, guv){ return ham===null ? null : ham + duzeltme(k) + guv*GUVENLI_PAY/60; }
   function fmt(h){
     if(h===null) return '—';
-    let hh = Math.floor(h), mm = Math.round((h-hh)*60);
-    if(mm===60){mm=0;hh+=1;}
-    hh = ((hh%24)+24)%24;
+    const top = Math.round(h*60);
+    const hh = ((Math.floor(top/60)%24)+24)%24, mm = ((top%60)+60)%60;
     return String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');
   }
-  // Diyanet temkin payları (dakika): Güneş −7, Öğle +5, İkindi +4, Akşam +7. İmsak ve Yatsı 0.
-  const T = {gunes:-7/60, ogle:5/60, ikindi:4/60, aksam:7/60};
-  const imsakH = fajrH!==null ? noon-fajrH : null;
-  const gunesH = sunriseH!==null ? noon-sunriseH+T.gunes : null;
-  const ogleH = noon+T.ogle;
-  const ikindiH = asrH!==null ? noon+asrH+T.ikindi : null;
-  const aksamH = maghribH!==null ? noon+maghribH+T.aksam : null;
-  const yatsiH = ishaH!==null ? noon+ishaH : null;
+  const imsakH = vakit('imsak', olay(-18, -1), -1);
+  const gunesH = vakit('gunes', olay(-0.833, -1), -1);
+  const ogleH = vakit('ogle', noon, 1);
+  const ikindiH = vakit('ikindi', olay('ikindi', 1), 1);
+  const aksamH = vakit('aksam', olay(-0.833, 1), 1);
+  const yatsiH = vakit('yatsi', olay(-17, 1), 1);
   return {
     imsak: fmt(imsakH),
     gunes: fmt(gunesH),
@@ -3007,21 +3037,33 @@ function betikYukle(src){
     document.head.appendChild(sc);
   });
 }
-// Vird metinleri (4,7 MB): bir vird, kaynakça ya da arama açılınca; ayrıca sayfa boşa çıkınca arka planda
+// Vird metinleri: bir vird açılınca yalnızca o virdin dosyası (data/vird/<anahtar>.js, çoğu 10–400 KB);
+// arama ve kaynakça açılınca hepsi (data/master-data.js, 4,7 MB). Dosyalar cloudflare/vird-dosyalari-olustur.py ile üretilir.
 let _virdYukleme = null;
-function virdVerisiHazir(){ const k = Object.keys(MASTER_DATA)[0]; return !k || !MASTER_DATA[k]._ozet; }
-function virdVerisiYukle(){
-  if(virdVerisiHazir()) return Promise.resolve();
+const _tekVirdYukleme = {};
+function virdVerisiHazir(anahtar){
+  if(anahtar) return !!(MASTER_DATA[anahtar] && !MASTER_DATA[anahtar]._ozet);
+  return Object.keys(MASTER_DATA).every(k=> !MASTER_DATA[k]._ozet);
+}
+function virdVerisiYukle(anahtar){
+  if(virdVerisiHazir(anahtar)) return Promise.resolve();
+  if(anahtar){
+    // Tek vird; olmazsa (ör. internetsizken yalnızca bütün dosya kayıtlıysa) bütün dosyaya dön
+    return _tekVirdYukleme[anahtar] || (_tekVirdYukleme[anahtar] = betikYukle('data/vird/' + encodeURIComponent(anahtar) + '.js')
+      .then(()=>{ if(!virdVerisiHazir(anahtar)) throw 0; })
+      .catch(()=> virdVerisiYukle().then(()=>{ if(!virdVerisiHazir(anahtar)) throw 0; }))
+      .catch(e=>{ delete _tekVirdYukleme[anahtar]; throw e; }));
+  }
   return _virdYukleme || (_virdYukleme = betikYukle('data/master-data.js').then(()=>{ if(!virdVerisiHazir()) throw 0; }).catch(e=>{ _virdYukleme = null; throw e; }));
 }
-function virdVerisiniBekle(baslik, devam){
+function virdVerisiniBekle(baslik, devam, anahtar){
   const c = document.getElementById('content'), yol = aktifYol();
   c.innerHTML = `<div class="empty-card" id="virdBekle" aria-busy="true"><div class="glyph">۞</div><h2>${baslik}</h2><p>Yükleniyor…</p></div>`;
-  virdVerisiYukle().then(()=>{ if(aktifYol() === yol) devam(); }, ()=>{
+  virdVerisiYukle(anahtar).then(()=>{ if(aktifYol() === yol) devam(); }, ()=>{
     const k = document.getElementById('virdBekle'); if(!k || aktifYol() !== yol) return;
     k.removeAttribute('aria-busy');
     k.innerHTML = `<div class="glyph">۞</div><h2>${baslik}</h2><p>Metin yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.</p><button type="button" class="tp-link" id="virdTekrar">Tekrar dene</button>`;
-    document.getElementById('virdTekrar').onclick = ()=> virdVerisiniBekle(baslik, devam);
+    document.getElementById('virdTekrar').onclick = ()=> virdVerisiniBekle(baslik, devam, anahtar);
   });
 }
 // Kur'ân metni (1,3 MB) ilk açılışta yüklenmez; bir sûre ya da cüz açılınca bir kez indirilir.
@@ -3296,7 +3338,7 @@ function renderIletisim(){
         </div>
         <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" style="position:absolute; left:-9999px;" aria-hidden="true">
         <label class="kvkk-onay"><input type="checkbox" id="contactKvkk" name="contactKvkk" required> <span><a href="/gizlilik">Kişisel Verilerin Korunması Aydınlatma Metni</a>'ni okudum; mesajıma cevap verilebilmesi için isim, e-posta ve mesajımın işlenmesini kabul ediyorum.</span></label>
-        ${typeof TURNSTILE_SITE_ANAHTARI!=='undefined' && TURNSTILE_SITE_ANAHTARI && TOPLULUK_API ? '<div class="iletisim-robot" id="contactRobot"></div>' : ''}
+        ${typeof TURNSTILE_SITE_ANAHTARI!=='undefined' && TURNSTILE_SITE_ANAHTARI && TOPLULUK_API && !window.UYGULAMA_ICI ? '<div class="iletisim-robot" id="contactRobot"></div>' : ''}
         <button type="submit" class="form-submit-btn" id="contactSubmit">Gönder</button>
         <span class="form-note" id="contactNote" role="status"></span>
       </form>
@@ -3314,7 +3356,7 @@ function renderIletisim(){
     if(!form.contactKvkk.checked){ not('Göndermek için Aydınlatma Metni onay kutusunu işaretleyin.'); form.contactKvkk.focus(); return; }
     if(form._gotcha.value) return; // otomatik (bot) gönderim
     if(Date.now() - acilis < 3000){ not('Lütfen birkaç saniye bekleyip tekrar deneyin.'); return; }
-    if(TOPLULUK_API){
+    if(TOPLULUK_API && !window.UYGULAMA_ICI){
       let robot = '';
       if(robotKutu){ robot = Topluluk.robot.cevap(robotKutu); if(!robot){ not('Lütfen robot olmadığınızı doğrulayın.'); return; } }
       const btn = document.getElementById('contactSubmit');
@@ -3393,17 +3435,19 @@ function renderGizlilik(){
       <p class="article-p">Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında, Evrâd-ı Mahmûdiyye Külliyâtı sitesini kullanan ziyaretçilerimizi bilgilendirmek amacıyla hazırlanmıştır. Sitenin gönüllü olarak hazırlandığını ve ticârî bir amaç taşımadığını hatırlatırız.</p>
 
       <h3 class="article-heading">1. Üye olmadan kullanım</h3>
-      <p class="article-p">Siteyi üye olmadan kullanabilirsiniz. Bu durumda sizden herhangi bir kişisel veri toplanmaz. Yazı boyutu, tema, seçtiğiniz il, favorileriniz ve okuma takibiniz gibi tercihler <b>yalnızca sizin cihazınızda</b> (tarayıcının yerel hafızasında) saklanır; bize gönderilmez. Tarayıcı verilerini sildiğinizde bu tercihler de silinir.</p>
+      <p class="article-p">Siteyi üye olmadan kullanabilirsiniz. Bu durumda sizden herhangi bir kişisel veri toplanmaz. Yazı boyutu, tema, seçtiğiniz il, favorileriniz, okuma ve Kur'ân takibiniz, kaza ve alışkanlık kayıtlarınız ile zekât hesaplayıcısına yazdıklarınız <b>yalnızca sizin cihazınızda</b> (tarayıcının yerel hafızasında) saklanır; bize gönderilmez. Tarayıcı verilerini sildiğinizde bu kayıtlar da silinir. (Üyeyseniz ve «Hesapla eşitleme»yi kendiniz açarsanız bunun istisnası için 2. maddeye bakınız.)</p>
       <p class="article-p">Konumunuz, sadece namaz vakitlerini hesaplamak için ve izin verirseniz tarayıcınızda kullanılır; hiçbir yere gönderilmez ve kaydedilmez.</p>
       <p class="article-p">Namaz vakti bildirimlerini açarsanız, cihazınızın bildirim adresi ve seçtiğiniz vakitlerin saatleri (önümüzdeki 30 gün için) sunucumuzda tutulur; konumunuz gönderilmez. Bildirimleri kapattığınızda bu bilgiler silinir.</p>
 
       <h3 class="article-heading">2. Üyelik ve yorumlar</h3>
-      <p class="article-p">«Yazılar» bölümünde yorum yapmak için üye olmanız gerekir. Üyelikte adınız (görünecek isim), e-posta adresiniz ve yazdığınız yorumlar işlenir. Bu veriler; üyelik hizmetinin sağlanması, yorumların yayınlanması ve kötüye kullanımın önlenmesi amaçlarıyla, KVKK'nın 5. maddesindeki «sözleşmenin ifası» ve «meşrû menfaat» hukukî sebeplerine dayanılarak işlenir.</p>
-      <p class="article-p">Üyelik, yorum ve sohbet altyapısı Cloudflare hizmeti ile sağlanmaktadır; bu nedenle verileriniz yurt dışındaki sunucularda saklanabilir. Şifreniz okunamayacak biçimde (tek yönlü şifrelenmiş olarak) saklanır. Verilerin kaybolmaması için düzenli yedek alınır; yedekler yalnızca site yönetiminin erişebildiği gizli bir depoda tutulur. Görünecek isminiz ve yorumlarınız sitedeki herkes tarafından görülebilir; e-posta adresiniz diğer kullanıcılara gösterilmez.</p>
-      <p class="article-p">Hesabınızı ve tüm yorumlarınızı dilediğiniz zaman «Yazılar → Hesabım → Hesabımı ve yorumlarımı sil» adımlarıyla kendiniz silebilirsiniz.</p>
+      <p class="article-p">«Topluluk» bölümünde yorum yazmak, sohbet ve sesli odalara katılmak ve Hatim Halkası'nda cüz almak için üye olmanız gerekir. Üyelikte adınız (görünecek isim), e-posta adresiniz, isterseniz profilinize yazdığınız şehir ve kısa tanıtım, yazdığınız yorum ve mesajlar ile Hatim Halkası'nda aldığınız cüzler işlenir. Bu veriler; üyelik hizmetinin sağlanması, yorumların yayınlanması ve kötüye kullanımın önlenmesi amaçlarıyla, KVKK'nın 5. maddesindeki «sözleşmenin ifası» ve «meşrû menfaat» hukukî sebeplerine dayanılarak işlenir.</p>
+      <p class="article-p"><b>Hesapla eşitleme (isteğe bağlı):</b> Kaza Takibi, Alışkanlıklarım veya Aylık Özet sayfasındaki ☁ kutusundan eşitlemeyi açarsanız; kaza ve alışkanlık kayıtlarınız, «Bugün okudum» işaretleriniz, zikir sayılarınız, Kur'ân'da kaldığınız yer ve hatim hedefiniz ile favorileriniz, başka cihazlarınızda da görebilmeniz için hesabınıza bağlı olarak sunucumuzda saklanır. Bu kayıtlar başka kimseye gösterilmez ve yedeklere alınmaz. Eşitlemeyi açmazsanız hiçbiri gönderilmez; «Hesaptan sil» ile ya da hesabınızı silerek dilediğiniz zaman sildirebilirsiniz.</p>
+      <p class="article-p"><b>Hizmet sağlayıcılar ve yurt dışı:</b> Site ve topluluk sunucusu Cloudflare (ABD) altyapısında çalışır; robot korumasını (Turnstile) da Cloudflare sağlar. Doğrulama kodu ve şifre yenileme e-postaları Resend (ABD) aracılığıyla gönderilir. Sesli odalarda doğrudan bağlanamayan cihazlar için ses, aktarma sunucusu (Metered) üzerinden geçer; ses kaydedilmez. Kur'ân dinlerken ses dosyaları everyayah.com sitesinden yüklenir. Bu sebeplerle verileriniz ve IP adresiniz yurt dışındaki sunuculara aktarılabilir; bu aktarım, üye olurken ve bu hizmetleri kullanırken verdiğiniz açık rızaya dayanır.</p>
+      <p class="article-p">Şifreniz okunamayacak biçimde (tek yönlü şifrelenmiş olarak) saklanır. Verilerin kaybolmaması için her gece yedek alınır; yedekler yalnızca site yönetiminin erişebildiği gizli bir depoda tutulur ve sadece veri kaybını onarmak için kullanılır. Görünecek isminiz, yorumlarınız ve mesajlarınız sitedeki herkes tarafından görülebilir; e-posta adresiniz diğer kullanıcılara gösterilmez.</p>
+      <p class="article-p">Hesabınızı dilediğiniz zaman «Topluluk → Hesabım → Hesabımı ve yorumlarımı sil» adımlarıyla kendiniz silebilirsiniz. Bu işlem hesabınızı, yorum ve mesajlarınızı, yaptığınız şikâyetleri, eşitleme kayıtlarınızı ve Hatim Halkası'nda bekleyen cüzlerinizi siler; okunmuş cüzlerde ve başlattığınız hatimlerde isminiz «Bir kardeşimiz» olarak değiştirilir. Silinen bilgiler, silme tarihinden önce alınmış yedeklerde bir süre daha bulunabilir; yedekten geri yükleme gerekirse silinmiş hesaplar yeniden açılmaz.</p>
 
       <h3 class="article-heading">3. İletişim formu</h3>
-      <p class="article-p">İletişim formu ile gönderdiğiniz isim, e-posta ve mesaj, açık rızanıza dayanarak yalnızca size cevap verebilmek için işlenir, üçüncü kişilerle paylaşılmaz ve cevaplandıktan sonra silinir. Kötüye kullanımı (spam) önlemek için mesajla birlikte IP adresiniz de kısa süreliğine kaydedilir.</p>
+      <p class="article-p">İletişim formu ile gönderdiğiniz isim, e-posta ve mesaj, açık rızanıza dayanarak yalnızca size cevap verebilmek için işlenir; yukarıda sayılan hizmet sağlayıcılar (mesajın site yönetimine e-postayla iletilmesi için Resend) dışında üçüncü kişilerle paylaşılmaz ve cevaplandıktan sonra silinir. Kötüye kullanımı (spam) önlemek için mesajla birlikte IP adresiniz de kısa süreliğine kaydedilir.</p>
 
       <h3 class="article-heading">3a. Topluluk denetimi</h3>
       <p class="article-p">Topluluğun huzuru için yorum ve mesajlar otomatik olarak uygunsuz ifade, bağlantı ve telefon numarası bakımından denetlenir. Üç farklı üyenin şikâyet ettiği içerik, yönetim inceleyene kadar otomatik olarak gizlenir. Site yönetimi ve görevlendirdiği moderatörler kurallara aykırı içerikleri kaldırabilir ve hesapları durdurabilir.</p>
@@ -3418,7 +3462,7 @@ function renderGizlilik(){
         <li>Kurallara aykırı yorumlar ve hesaplar, önceden haber verilmeksizin kaldırılabilir.</li>
         <li>Yorumların sorumluluğu yazan kişiye aittir.</li>
       </ul>
-      <p class="article-p" style="font-size:.9rem; color:var(--ink-soft);">Son güncelleme: 29 Kasım 2026</p>
+      <p class="article-p" style="font-size:.9rem; color:var(--ink-soft);">Son güncelleme: 3 Aralık 2026</p>
     </div>
     ${footerHtml()}`;
   window.scrollTo({top:0});
@@ -4003,7 +4047,7 @@ function entryBodyHtml(d, uid){
 function okunduIcerik(oldu){ return `<span class="ok-isaret" aria-hidden="true">✓</span><span class="ok-yazi">${oldu ? 'Bugün okundu' : 'Bugün okudum'}</span>`; }
 function renderVirdContent(item, focusIdx, yenidenCiz){
   setRoute(itemYolu(item) + (focusIdx!==undefined && !isNaN(focusIdx) ? '/'+focusIdx : ''));
-  if(!virdVerisiHazir()){ virdVerisiniBekle(VIRD_TITLES[item.key] || '', ()=> renderVirdContent(item, focusIdx, yenidenCiz)); return; }
+  if(!virdVerisiHazir(item.key)){ virdVerisiniBekle(VIRD_TITLES[item.key] || '', ()=> renderVirdContent(item, focusIdx, yenidenCiz), item.key); return; }
   const key = item.key;
   const data = MASTER_DATA[key];
   const sec = FIHRIST.find(s=>s.items.some(i=>i.key===key));
@@ -4141,7 +4185,7 @@ function kodEtiketleriHtml(codes){
 }
 function renderVirdKaynakca(item){
   setRoute('kaynakca/'+item.no);
-  if(!virdVerisiHazir()){ virdVerisiniBekle('Kaynakça', ()=> renderVirdKaynakca(item)); return; }
+  if(!virdVerisiHazir(item.key)){ virdVerisiniBekle('Kaynakça', ()=> renderVirdKaynakca(item), item.key); return; }
   const key = item.key;
   const data = MASTER_DATA[key];
   let html = `
@@ -4267,11 +4311,22 @@ erisilebilirlikUygula();
 
 /* Çevrimdışı kullanım (yalnızca sitede yayındayken; dosyadan açıldığında çalışmaz) */
 try{ VakitBildirim.sesliBaslat(); }catch(e){}
-// Sayfa açıldıktan sonra vird metinlerini arka planda hazırla (açılışı yavaşlatmadan)
-window.addEventListener('load', ()=> setTimeout(()=>{
+// İnternetsiz kullanım için bütün vird ve Kur'ân metni arka planda cihaza kaydedilir (service worker saklar).
+// Veri tasarrufu açıksa ya da bağlantı yavaş/mobil veriyse indirilmez; o zaman metinler açıldıkça kaydedilir.
+// «Uygulamayı İndir» sayfasındaki düğmeyle istenince yine de indirilebilir (internetsizIcinIndir).
+function baglantiKisitli(){
+  const c = navigator.connection;
+  return !!(c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || '') || c.type === 'cellular'));
+}
+function internetsizIcinIndir(){
+  const dosyalar = ['data/master-data.js', 'data/quran-data.js'];
+  return Promise.all(dosyalar.map(d=> fetch(d).then(r=>{ if(!r.ok) throw 0; return r.blob(); })));
+}
+if(!DOSYA_MODU && !window.UYGULAMA_ICI) window.addEventListener('load', ()=> setTimeout(()=>{
+  if(baglantiKisitli()) return;
   const bosta = window.requestIdleCallback || (f=> setTimeout(f, 1));
-  bosta(()=> virdVerisiYukle().catch(()=>{}));
-}, 2500));
+  bosta(()=> internetsizIcinIndir().catch(()=>{}));
+}, 4000));
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.UYGULAMA_ICI){
   window.addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
   // Yeni sürüm devreye girince sayfayı bir kez yenile (eski ve yeni dosyalar karışmasın)

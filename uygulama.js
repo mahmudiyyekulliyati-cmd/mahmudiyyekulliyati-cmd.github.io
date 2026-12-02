@@ -2,8 +2,8 @@
    UYGULAMA OLARAK YÜKLEME (Android / iPhone-iPad) ve ÇEVRİMDIŞI UYARISI
    - Android (Chrome, Samsung İnternet, Edge): tarayıcının «yükle» penceresi açılır.
    - iPhone / iPad: Safari'de Paylaş → «Ana Ekrana Ekle» adımları gösterilir.
-   - İnternet kesildiğinde kısa bir uyarı gösterilir; virdler, Kur'ân ve
-     daha önce açılmış sayfalar internetsiz de okunur (sw.js).
+   - İnternet kesildiğinde kısa bir uyarı gösterilir; kaydedilmiş virdler, Kur'ân ve
+     daha önce açılmış sayfalar internetsiz de okunur (sw.js, internetsizIcinIndir).
    ===================================================================== */
 const Uygulama = (()=>{
   let istem = null;   // Android'in yükleme penceresi (beforeinstallprompt)
@@ -96,11 +96,19 @@ const Uygulama = (()=>{
       ${sira.map(k=>bolumler[k]).join('')}
       <section class="uyg-bolum">
         <h3>İnternetsiz kullanım</h3>
-        <p>Siteyi bir kez internetle açtığınızda virdler, duâlar, Kur'ân-ı Kerîm metni, zikirmatik ve namaz vakitleri cihazınıza kaydedilir. Sonra internet olmadan da açılır. Kitap sayfası görselleri ise açtığınız anda kaydedilir.</p>
+        <p>Siteyi bir kez internetle açtığınızda zikirmatik ve namaz vakitleri cihazınıza kaydedilir. Bağlantınız hızlıysa bütün virdler, duâlar ve Kur'ân-ı Kerîm metni de (yaklaşık 2 MB) arka planda kaydedilir; mobil veride ya da veri tasarrufu açıkken yalnızca açtığınız virdler ve sûreler kaydedilir. Sonra internet olmadan da açılır. Kitap sayfası görselleri açtığınız anda kaydedilir.</p>
+        ${window.UYGULAMA_ICI ? '' : `<p><button type="button" class="tp-btn" id="uygIndir">Bütün metinleri şimdi cihaza kaydet (~2 MB)</button> <span class="tp-kucuk" id="uygIndirDurum" role="status"></span></p>`}
         <p class="tp-kucuk">Topluluk (yazılar, sohbet ve sesli odalar) ile Kur'ân'ı sesli dinleme için internet gerekir.</p>
       </section>
       ${footerHtml()}`;
     bagla(document.getElementById('content'));
+    const indir = document.getElementById('uygIndir');
+    if(indir) indir.onclick = ()=>{
+      const durum = document.getElementById('uygIndirDurum');
+      indir.disabled = true; durum.textContent = 'İndiriliyor…';
+      internetsizIcinIndir().then(()=>{ durum.textContent = '✓ Kaydedildi; artık internetsiz de okunabilir.'; },
+        ()=>{ indir.disabled = false; durum.textContent = 'İndirilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.'; });
+    };
     window.scrollTo({top:0});
   }
 

@@ -1,23 +1,21 @@
 /* Evrâd-ı Mahmûdiyye — internetsiz kullanım için service worker.
-   - Kurulumda sitenin bütün dosyaları (sayfa, betikler, vird ve Kur'ân verisi, yazı tipleri, simgeler)
-     cihaza kaydedilir; site bir kez açıldıktan sonra internet olmadan da çalışır.
+   - Kurulumda sitenin temel dosyaları (sayfa, betikler, yazı tipleri, simgeler) cihaza kaydedilir.
+     Büyük vird ve Kur'ân metinleri (~2 MB) sayfa tarafından bağlantı uygunsa arka planda indirilir,
+     ya da açıldıkça kaydedilir; site bir kez açıldıktan sonra internet olmadan da çalışır.
    - Sayfa (HTML): önce internet (en fazla 4 sn beklenir), yoksa kayıtlı hâli.
    - Diğer dosyalar da önce internetten (4 sn) alınır; yoksa kayıtlı hâl açılır.
    - Kitap sayfası görselleri açıldıkça kaydedilir ve sürüm değişse de silinmez.
-   - Firebase kütüphanesi ve Google yazı tipleri ilk kullanımda kaydedilir. */
-const SURUM = 'em-v51';
+   - Topluluk ve Kur'ân sesleri gibi dış istekler önbelleğe alınmaz. */
+const SURUM = 'em-v52';
 const ONBELLEK = SURUM;
 const GORSEL_ONBELLEK = 'em-kaynak-gorselleri';
-const DIS_ONBELLEK = 'em-dis-kaynaklar';
 const TEMEL = [
   './',
   'index.html',
   'data/vird-ozet.js',
-  'data/master-data.js',
   'data/kuran-liste.js',
   'data/mubarek-gunler.js',
   'sayfa-bilgi.js',
-  'data/quran-data.js',
   'sesli-oda.js',
   'topluluk.js',
   'okuma-araclari.js',
@@ -46,7 +44,7 @@ self.addEventListener('install', (e)=>{
 });
 
 self.addEventListener('activate', (e)=>{
-  const kalici = [ONBELLEK, GORSEL_ONBELLEK, DIS_ONBELLEK];
+  const kalici = [ONBELLEK, GORSEL_ONBELLEK];
   e.waitUntil(
     caches.keys().then(keys=> Promise.all(keys.filter(k=> !kalici.includes(k)).map(k=> caches.delete(k))))
       .then(()=> self.clients.claim())
@@ -84,29 +82,18 @@ self.addEventListener('fetch', (e)=>{
   }
 
   // Sitenin diğer dosyaları: önce internet (en fazla 4 sn), yoksa kayıtlı hâl.
-  // Böylece güncellemeden sonra sayfa ile betikler hep aynı sürümden gelir.
+  // «no-cache»: tarayıcının kendi önbelleği de sunucuya sorulmadan kullanılmaz (değişmediyse 304 gelir),
+  // böylece güncellemeden sonra sayfa ile betikler hep aynı sürümden gelir.
   if(ayniSite){
     e.respondWith(
-      Promise.race([fetch(req), zamanAsimi(4000)])
+      Promise.race([fetch(req, {cache:'no-cache'}), zamanAsimi(4000)])
         .then(y=> (y && y.ok) ? kaydet(ONBELLEK, req, y) : caches.match(req, {ignoreSearch:true}).then(k=> k || y))
         .catch(()=> caches.match(req, {ignoreSearch:true}).then(k=> k || fetch(req)))
     );
     return;
   }
 
-  // Google yazı tipleri ve Firebase kütüphanesi (sürümlü adres): kayıtlıysa oradan
-  const yaziTipi = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
-  const firebaseKutuphane = url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/');
-  if(yaziTipi || firebaseKutuphane){
-    e.respondWith(
-      caches.open(DIS_ONBELLEK).then(c=> c.match(req).then(r=>{
-        const ag = fetch(req).then(y=> kaydet(DIS_ONBELLEK, req, y));
-        if(r){ if(url.hostname === 'fonts.googleapis.com') ag.catch(()=>{}); return r; }
-        return ag;
-      }))
-    );
-  }
-  // Firestore, ses kayıtları vb. her zaman internetten gelir.
+  // Topluluk sunucusu, Kur'ân ses kayıtları vb. her zaman internetten gelir.
 });
 
 // Namaz vakti bildirimleri (Web Push): sunucudan gelen bildirimi göster, dokununca siteyi aç
