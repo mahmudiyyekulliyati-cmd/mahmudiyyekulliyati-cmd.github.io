@@ -93,6 +93,22 @@ h1,h2,h3,h4{ font-family:'Salavat','Cormorant Garamond', serif; font-weight:600;
 .cal-strip .cal-item{ white-space:nowrap; }
 .cal-strip .cal-sep{ opacity:.5; }
 .cal-strip .cal-note{ font-size:.72rem; opacity:.7; cursor:help; }
+.ziyaret-rozet{ display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 12px; border-radius:18px; border:1px solid var(--line); background:var(--paper-card); color:var(--crimson-dark); font:600 .85rem 'Inter',sans-serif; font-variant-numeric:lining-nums tabular-nums; cursor:pointer; }
+.ziyaret-rozet:hover, .ziyaret-rozet[aria-expanded="true"]{ border-color:var(--crimson); }
+.ziyaret-panel{ position:fixed; top:74px; right:16px; z-index:170; width:min(340px, calc(100vw - 24px)); max-height:calc(100vh - 100px); overflow:auto; background:var(--paper-card); border:1px solid var(--line); border-radius:14px; box-shadow:0 12px 32px rgba(20,12,8,.18); padding:14px 16px; font-family:'Inter',sans-serif; font-variant-numeric:lining-nums tabular-nums; }
+.ziyaret-bas{ display:flex; justify-content:space-between; align-items:center; color:var(--crimson-dark); margin-bottom:10px; }
+.ziyaret-kapat{ border:none; background:none; font-size:1.4rem; line-height:1; color:var(--ink-soft); cursor:pointer; padding:0 4px; }
+.ziyaret-ozet{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; text-align:center; }
+.ziyaret-ozet div{ border:1px solid var(--line); border-radius:10px; padding:8px 4px; }
+.ziyaret-ozet span, .ziyaret-ozet small{ display:block; font-size:.7rem; color:var(--ink-soft); }
+.ziyaret-ozet b{ display:block; font-size:1.25rem; color:var(--crimson-dark); margin:2px 0; }
+.ziyaret-liste{ display:flex; flex-direction:column; gap:3px; margin-bottom:8px; }
+.ziyaret-satir{ display:grid; grid-template-columns:56px 1fr 44px; align-items:center; gap:8px; font-size:.78rem; color:var(--ink-soft); }
+.ziyaret-satir i{ display:block; height:8px; border-radius:4px; background:var(--crimson); opacity:.55; }
+.ziyaret-satir b{ text-align:right; color:var(--ink); font-weight:600; }
+.ziyaret-satir.bugun{ color:var(--crimson-dark); font-weight:600; }
+.ziyaret-satir.bugun i{ opacity:1; }
+@media (max-width:600px){ .ziyaret-rozet{ height:32px; padding:0 8px; font-size:.78rem; } .ziyaret-rozet svg{ display:none; } .ziyaret-panel{ top:64px; right:12px; } }
 @media(max-width:520px){ .cal-strip{ justify-content:center; padding:2px 12px 10px; font-size:.76rem; } }
 .ana-kartlar{ display:flex; flex-direction:column; gap:12px; margin-top:18px; }
 .ana-kart{ border:1px solid var(--line); border-radius:12px; padding:16px 18px; cursor:pointer; background:var(--paper-card); transition:border-color .15s; }
@@ -1135,6 +1151,7 @@ const VIRD_KAYNAK_KODU = {v1:"V01", v2:"V02", v3:"V03", v4:"V04"};   // bölüm 
 <script src="ramazan.js"></script>
 <script src="hatim-halkasi.js"></script>
 <script src="esitle.js"></script>
+<script src="ziyaret.js"></script>
 <script>
 /* ================= FİHRİST ================= */
 const FIHRIST = [
@@ -3441,6 +3458,7 @@ function renderGizlilik(){
       <h3 class="article-heading">1. Üye olmadan kullanım</h3>
       <p class="article-p">Siteyi üye olmadan kullanabilirsiniz. Bu durumda sizden herhangi bir kişisel veri toplanmaz. Yazı boyutu, tema, seçtiğiniz il, favorileriniz, okuma ve Kur'ân takibiniz, kaza ve alışkanlık kayıtlarınız ile zekât hesaplayıcısına yazdıklarınız <b>yalnızca sizin cihazınızda</b> (tarayıcının yerel hafızasında) saklanır; bize gönderilmez. Tarayıcı verilerini sildiğinizde bu kayıtlar da silinir. (Üyeyseniz ve «Hesapla eşitleme»yi kendiniz açarsanız bunun istisnası için 2. maddeye bakınız.)</p>
       <p class="article-p">Konumunuz, sadece namaz vakitlerini hesaplamak için ve izin verirseniz tarayıcınızda kullanılır; hiçbir yere gönderilmez ve kaydedilmez.</p>
+      <p class="article-p">Kaç kişinin siteyi kullandığını bilmek için günlük ziyaretçi sayısı tutulur. Bunun için çerez kullanılmaz ve IP adresiniz kaydedilmez: IP adresi ve tarayıcı bilgisi o günün tarihiyle birlikte geri çevrilemeyecek biçimde kısaltılır (aynı cihazın aynı gün bir kez sayılması için), bu kısaltma en geç ertesi gece silinir. Saklanan yalnızca gün başına toplam sayılardır ve bunları sadece site yönetimi görür.</p>
       <p class="article-p">Namaz vakti bildirimlerini açarsanız, cihazınızın bildirim adresi ve seçtiğiniz vakitlerin saatleri (önümüzdeki 30 gün için) sunucumuzda tutulur; konumunuz gönderilmez. Bildirimleri kapattığınızda bu bilgiler silinir.</p>
 
       <h3 class="article-heading">2. Üyelik ve yorumlar</h3>
@@ -3466,7 +3484,7 @@ function renderGizlilik(){
         <li>Kurallara aykırı yorumlar ve hesaplar, önceden haber verilmeksizin kaldırılabilir.</li>
         <li>Yorumların sorumluluğu yazan kişiye aittir.</li>
       </ul>
-      <p class="article-p" style="font-size:.9rem; color:var(--ink-soft);">Son güncelleme: 3 Aralık 2026</p>
+      <p class="article-p" style="font-size:.9rem; color:var(--ink-soft);">Son güncelleme: 4 Aralık 2026</p>
     </div>
     ${footerHtml()}`;
   window.scrollTo({top:0});

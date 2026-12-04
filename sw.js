@@ -6,7 +6,7 @@
    - Diğer dosyalar da önce internetten (4 sn) alınır; yoksa kayıtlı hâl açılır.
    - Kitap sayfası görselleri açıldıkça kaydedilir ve sürüm değişse de silinmez.
    - Topluluk ve Kur'ân sesleri gibi dış istekler önbelleğe alınmaz. */
-const SURUM = 'em-v54';
+const SURUM = 'em-v55';
 const ONBELLEK = SURUM;
 const GORSEL_ONBELLEK = 'em-kaynak-gorselleri';
 const TEMEL = [
@@ -25,6 +25,7 @@ const TEMEL = [
   'ramazan.js',
   'hatim-halkasi.js',
   'esitle.js',
+  'ziyaret.js',
   'assets/logo.jpg',
   'assets/icon-192.png',
   'assets/icon-512.png',
