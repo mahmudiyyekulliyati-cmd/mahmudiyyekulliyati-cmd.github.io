@@ -16,6 +16,7 @@ const BOLUM_ACIKLAMALARI = {
   kaynakca: "Evrâd-ı Mahmûdiyye'deki rivâyetlerin kaynakları ve kitap sayfaları.",
   iletisim: "Evrâd-ı Mahmûdiyye Külliyâtı ile iletişime geçin.",
   uygulama: "Evrâd-ı Mahmûdiyye'yi telefonunuza uygulama olarak kurun.",
+  indir: "Evrâd-ı Mahmûdiyye Külliyâtı'nı PDF kitap olarak indirin: külliyâtın tamamı, günlük, haftalık ve aylık virdler, muhtelif duâlar ve her vird ayrı ayrı.",
   kaza: "Kaza namazlarınızı ve oruçlarınızı kaydedin, kıldıkça işaretleyin; ne kadar kaldığını görün.",
   aliskanlik: "Teheccüd, Kur'ân, vird, salevât gibi günlük amellerinizi işaretleyin; devamlılığınızı takip edin.",
   ozet: "Aylık özet: okunan virdler, çekilen zikirler, kılınan kazalar ve alışkanlıklarınızın devamlılığı.",

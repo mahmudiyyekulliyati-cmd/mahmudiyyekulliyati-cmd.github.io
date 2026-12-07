@@ -1152,6 +1152,7 @@ const VIRD_KAYNAK_KODU = {v1:"V01", v2:"V02", v3:"V03", v4:"V04"};   // bölüm 
 <script src="hatim-halkasi.js"></script>
 <script src="esitle.js"></script>
 <script src="ziyaret.js"></script>
+<script src="indir.js"></script>
 <script>
 /* ================= FİHRİST ================= */
 const FIHRIST = [
@@ -1294,7 +1295,7 @@ const SECTIONS = [
   {key:'anasayfa', name:'Ana Sayfa'}, {key:'hakkinda', name:'Hakkında'}, {key:'kuran', name:"Kur'ân-ı Kerîm"},
   {key:'evrad', name:'Evrâd & Zikirler'},
   {key:'yazilar', name:'Topluluk'}, {key:'favoriler', name:'Favorilerim'},
-  {key:'kaynakca', name:'Kaynakça'}, {key:'iletisim', name:'İletişim'},
+  {key:'kaynakca', name:'Kaynakça'}, {key:'indir', name:'Kitap İndir'}, {key:'iletisim', name:'İletişim'},
 ];
 
 /* ================= AYARLAR (yayın öncesi doldurulacak) ================= */
@@ -1647,6 +1648,7 @@ function goSection(key){
   else if(key==='favoriler') renderFavoriler();
   else if(key==='gizlilik') renderGizlilik();
   else if(key==='uygulama') Uygulama.render();
+  else if(key==='indir') Indir.render();
   window.scrollTo({top:0});
 }
 
@@ -3421,7 +3423,7 @@ function renderIletisim(){
 function footerHtml(){
   return `<footer class="site-footer">
     <div class="footer-not">Bu site, Cübbeli Ahmet Hocaefendi'nin (Sellemehullâh) eser ve beyânlarından şahsî gayretle derlenmiş gönüllü bir çalışmadır; Hocaefendi'nin veya bağlı kurumların resmî sitesi değildir.</div>
-    <div class="footer-baglantilar"><a href="/gizlilik">Gizlilik ve Kullanım Şartları</a><span class="cal-sep">·</span><a href="/iletisim">İletişim</a>${window.UYGULAMA_ICI ? '' : '<span class="cal-sep">·</span><a href="/uygulama">📱 Uygulamayı İndir</a>'}</div>
+    <div class="footer-baglantilar"><a href="/gizlilik">Gizlilik ve Kullanım Şartları</a><span class="cal-sep">·</span><a href="/iletisim">İletişim</a>${window.UYGULAMA_ICI ? '' : '<span class="cal-sep">·</span><a href="/indir">📚 Kitap İndir</a><span class="cal-sep">·</span><a href="/uygulama">📱 Uygulamayı İndir</a>'}</div>
     © ${new Date().getFullYear()} Evrâd-ı Mahmûdiyye Külliyâtı. Tüm hakları saklıdır.
   </footer>`;
 }
@@ -4075,7 +4077,7 @@ function renderVirdContent(item, focusIdx, yenidenCiz){
   const sec = FIHRIST.find(s=>s.items.some(i=>i.key===key));
   let html = `
     <div class="back-bar" id="backBar"><button class="back-btn" id="crumbBack">‹ ${sec.name}</button><span class="back-current">${VIRD_TITLES[key]}</span></div>
-    <div class="vird-header"><div class="vird-baslik-satir"><h2>${VIRD_TITLES[key]}</h2>${aksiyonDugmeleriHtml(itemYolu(item), VIRD_TITLES[key], sec.name, VIRD_KAYNAK_KODU[key] ? [VIRD_KAYNAK_KODU[key]] : (data.duas.length===1 ? data.duas[0].codes : null))}</div>${(data.duas.length===1 && data.duas[0].codes && data.duas[0].codes.length) ? `<div class="dua-code-wrap">${kodEtiketleriHtml(data.duas[0].codes)}</div>` : ''}</div>
+    <div class="vird-header"><div class="vird-baslik-satir"><h2>${VIRD_TITLES[key]}</h2>${aksiyonDugmeleriHtml(itemYolu(item), VIRD_TITLES[key], sec.name, VIRD_KAYNAK_KODU[key] ? [VIRD_KAYNAK_KODU[key]] : (data.duas.length===1 ? data.duas[0].codes : null))}${Indir.virdDugmeHtml(key)}</div>${(data.duas.length===1 && data.duas[0].codes && data.duas[0].codes.length) ? `<div class="dua-code-wrap">${kodEtiketleriHtml(data.duas[0].codes)}</div>` : ''}</div>
     <div class="vird-toolbar" id="okumaAraclari">
       <div class="size-toggle" id="sizeToggle" role="group" aria-label="Yazı boyutu">
         <button id="sizeMinus" title="Metni küçült" aria-label="Metni küçült">A−</button>

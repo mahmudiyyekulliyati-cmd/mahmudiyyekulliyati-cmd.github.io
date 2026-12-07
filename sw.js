@@ -6,7 +6,7 @@
    - Diğer dosyalar da önce internetten (4 sn) alınır; yoksa kayıtlı hâl açılır.
    - Kitap sayfası görselleri açıldıkça kaydedilir ve sürüm değişse de silinmez.
    - Topluluk ve Kur'ân sesleri gibi dış istekler önbelleğe alınmaz. */
-const SURUM = 'em-v55';
+const SURUM = 'em-v56';
 const ONBELLEK = SURUM;
 const GORSEL_ONBELLEK = 'em-kaynak-gorselleri';
 const TEMEL = [
@@ -26,6 +26,8 @@ const TEMEL = [
   'hatim-halkasi.js',
   'esitle.js',
   'ziyaret.js',
+  'indir.js',
+  'assets/amblem.png',
   'assets/logo.jpg',
   'assets/icon-192.png',
   'assets/icon-512.png',
@@ -73,6 +75,9 @@ self.addEventListener('fetch', (e)=>{
     );
     return;
   }
+
+  // İndirilen PDF kitaplar önbelleğe alınmaz (büyük dosyalar; doğrudan internetten)
+  if(ayniSite && url.pathname.startsWith('/indir/')) return;
 
   // Kitap sayfası görselleri: kayıtlıysa oradan, değilse indir ve kaydet
   if(ayniSite && url.pathname.includes('/kaynak/')){
