@@ -105,7 +105,6 @@ const Ramazan = (()=>{
       const sec = c.querySelector('#rmKonum');
       if(sec) sec.onchange = ()=>{ hafizaYaz('em_sehir', sec.value==='__gps' ? null : sec.value); konumBelirleVeBaslat(()=>{ calStripRender(); render(); VakitBildirim.yenile(true); }); };
       const y = c.querySelector('[data-rm-yazdir]'); if(y) y.onclick = ()=> window.print();
-      c.querySelectorAll('[data-rm-indir]').forEach(b=> b.onclick = ()=> Indir.imsakiye(b.dataset.rmIndir, b));
       const tum = c.querySelector('[data-rm-tum]'); if(tum) tum.onclick = ()=>{ const k = c.querySelector('.rm-tablo-kap'); k.classList.toggle('rm-tam'); tum.textContent = k.classList.contains('rm-tam') ? 'İmsak ve iftar' : 'Bütün vakitler'; };
       const bugun = c.querySelector('.rm-bugun'); if(bugun) setTimeout(()=> bugun.scrollIntoView({block:'nearest'}), 50);
     }
@@ -127,7 +126,7 @@ const Ramazan = (()=>{
     return `
       <div class="tk-giris"><h2>Ramazân-ı Şerîf ${d.bas.getFullYear()}</h2><p>${n ? `Ramazan'ın <b>${n}.</b> günü.` : `İlk oruç ${d.bas.getDate()} ${MILADI_AYLAR[d.bas.getMonth()]}, son oruç (arefe) ${d.son.getDate()} ${MILADI_AYLAR[d.son.getMonth()]}.`} ${d.gunSayisi} gün.</p></div>
       <div class="tk-kutu rm-sayac" data-rm-sayac="tam">${sayacHtml(false)}</div>
-      <div class="rm-arac">${konumSecimi()}<button type="button" class="tp-link rm-tum-btn" data-rm-tum>Bütün vakitler</button>${window.UYGULAMA_ICI ? '<button type="button" class="tp-link" data-rm-yazdir>🖨 Yazdır</button>' : '<span class="rm-indir"><span>İmsakiyeyi indir:</span><button type="button" class="tp-btn tp-btn-ana" data-rm-indir="pdf">PDF</button><button type="button" class="tp-btn" data-rm-indir="png">Resim</button></span>'}</div>
+      <div class="rm-arac">${konumSecimi()}<button type="button" class="tp-link rm-tum-btn" data-rm-tum>Bütün vakitler</button><button type="button" class="tp-link" data-rm-yazdir>🖨 Yazdır</button></div>
       <div class="rm-tablo-kap"><table class="rm-tablo">
         <thead><tr><th>Gün</th><th>Tarih</th><th>İmsak</th><th>Güneş</th><th>Öğle</th><th>İkindi</th><th>Akşam<small>iftar</small></th><th>Yatsı</th></tr></thead>
         <tbody>${satirlar.join('')}</tbody></table></div>
@@ -136,21 +135,7 @@ const Ramazan = (()=>{
       <p class="tk-gizli">İftar ve sahur bildirimi için ana sayfadaki <b>🔔 vakit bildirimleri</b> ayarından «Ramazan'da sahur ve iftar hatırlat» seçeneğini açın.</p>`;
   }
 
-  // İndirilecek süslü imsakiye için veri (indir.js çizer)
-  function imsakiyeVerisi(){
-    const d = aktifDonem(); if(!d) return null;
-    const takvim = typeof MUBAREK_TAKVIM!=='undefined' ? MUBAREK_TAKVIM.tarihler : [];
-    const satirlar = [];
-    for(let i=0; i<d.gunSayisi; i++){
-      const t = new Date(d.bas.getFullYear(), d.bas.getMonth(), d.bas.getDate() + i);
-      satirlar.push({ no:i+1, tarih:t, v:vakitler(t), kadir: takvim.some(x=> x.gun==='kadir' && tarihCoz(x.tarih).getTime() === t.getTime()) });
-    }
-    const orta = new Date(d.bas.getTime() + 10*GUN);
-    const h = hicriFromJD(gregorianToJD(orta.getFullYear(), orta.getMonth()+1, orta.getDate()));
-    const bay = takvim.find(y=> y.gun==='ramazanBayrami' && tarihCoz(y.tarih) > d.bas);
-    const kadir = satirlar.find(x=> x.kadir);
-    return { yil:d.bas.getFullYear(), hicriYil:h.y, yer:yerAdi(), satirlar, bayram: bay ? tarihCoz(bay.tarih) : null, kadir: kadir ? kadir.tarih : null };
-  }
+
 
   /* ---------- fitre, fidye, zekât ---------- */
   const ayarOku = ()=> Object.assign({fitre:'', kisi:1, fidyeGun:0, altin:'', nakit:'', doviz:'', altinGr:'', gumus:'', ticari:'', alacak:'', borc:''}, jsonOku('em_zekat', {}));
@@ -256,8 +241,6 @@ const Ramazan = (()=>{
 .rm-sonuc .rm-ana{ border-color:var(--crimson); }
 .rm-sonuc .rm-bekle{ grid-column:1 / -1; font-size:13px; color:var(--ink-soft); background:none; border-style:dashed; }
 .rm-tum-btn{ display:none; }
-.rm-indir{ display:inline-flex; align-items:center; gap:8px; font-size:13.5px; color:var(--ink-soft); }
-.rm-indir .tp-btn{ padding:6px 14px; }
 @media (max-width:560px){
   .rm-tum-btn{ display:inline; }
   .rm-tablo-kap:not(.rm-tam) .rm-tablo th:nth-child(4), .rm-tablo-kap:not(.rm-tam) .rm-tablo td:nth-child(4),
@@ -273,5 +256,5 @@ const Ramazan = (()=>{
 }`;
   document.head.appendChild(css);
 
-  return { render, kartHtml, kacinciGun, donemler, imsakiyeVerisi };
+  return { render, kartHtml, kacinciGun, donemler };
 })();
