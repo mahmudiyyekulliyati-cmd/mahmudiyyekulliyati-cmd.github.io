@@ -76,7 +76,7 @@ const Uygulama = (()=>{
           <h4>Ya da uygulama dosyasını (APK) indirin</h4>
           <p>Kitap sayfası görselleri dahil her şey içindedir; kurulduktan sonra hiç internet gerekmeden çalışır.</p>
           <p><a class="tp-btn tp-btn-ana" href="${APK_ADRESI}" download="evrad-mahmudiyye.apk" rel="noopener">APK'yı indir (~41 MB)</a></p>
-          <p class="tp-kucuk">Dosyayı açınca telefon «bilinmeyen kaynaklardan yükleme» izni isteyebilir; izin verip «Yükle»ye dokunun. Yeni sürüm çıktığında aynı bağlantıdan indirip üstüne kurabilirsiniz.</p>
+          <p class="tp-kucuk">Dosyayı açınca telefon «bilinmeyen kaynaklardan yükleme» izni isteyebilir; izin verip «Yükle»ye dokunun. Uygulamanın içeriği (virdler, duâlar, düzeltmeler) internet bulunca kendiliğinden güncellenir; uygulamanın yeni bir sürümü çıkarsa uygulama size haber verir.</p>
         </div>`}
       </section>`,
       ios: `<section class="uyg-bolum" id="uyg-ios">
