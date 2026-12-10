@@ -209,11 +209,38 @@ const Takip = (()=>{
     while(yapildi(a, gunOnce(g), id)){ n++; g++; }
     return n;
   }
+  function enUzun(a, id){ // bu alışkanlığın en uzun aralıksız serisi
+    let en = 0, n = 0, onceki = null;
+    Object.keys(a.gunler).filter(g=> a.gunler[g].includes(id)).sort().forEach(g=>{
+      const t = new Date(g + 'T12:00:00');
+      n = (onceki && Math.round((t - onceki) / 86400000) === 1) ? n + 1 : 1;
+      if(n > en) en = n; onceki = t;
+    });
+    return en;
+  }
+  // Sayfanın başındaki okuma serisi kartı
+  function seriKartHtml(){
+    const o = okunanOku(), b = bugunAnahtar();
+    const s = typeof seriGunSayisi === 'function' ? seriGunSayisi() : 0;
+    const en = typeof enUzunSeri === 'function' ? enUzunSeri() : s;
+    const ay = b.slice(0,7), ayGun = Object.keys(o).filter(g=> g.startsWith(ay) && o[g].length).length;
+    const bugun = virdOkundu(o, b);
+    const durum = bugun ? 'Bugün de okudunuz. Allah kabul etsin.'
+      : s ? 'Serinizi sürdürmek için bugün bir vird okuyun.'
+      : 'Vird sayfalarındaki «Bugün okudum» işaretiyle seriniz başlar.';
+    return `<div class="tk-kutu seri-kart${bugun ? ' seri-bugun' : ''}">
+      <div class="seri-ana"><span class="seri-isaret" aria-hidden="true">۞</span><b>${s}</b><span>gündür aralıksız<br>vird okuyorsunuz</span></div>
+      <div class="seri-yan"><div><b>${Math.max(en, s)}</b><span>en uzun seri</span></div><div><b>${ayGun}</b><span>bu ay</span></div></div>
+      <p class="seri-durum">${durum}</p>
+    </div>`;
+  }
   function ayToplam(a, id){ const ay = bugunAnahtar().slice(0,7); return Object.keys(a.gunler).filter(g=> g.startsWith(ay) && a.gunler[g].includes(id)).length; }
   function alDegistir(id, gun){
     const a = alOku(); const l = a.gunler[gun] = a.gunler[gun] || [];
     const i = l.indexOf(id); if(i>=0) l.splice(i,1); else { l.push(id); titresimVer(25); }
     alYaz(a); renderAliskanlik(true);
+    if(i < 0 && gun === bugunAnahtar()){ const n = seri(a, id), x = a.liste.find(z=> z.id === id);
+      if(x && [7, 21, 40, 100, 365].includes(n)) bildirimGoster(`Mâşâallah! «${x.ad}» ${n} gündür aralıksız devam ediyor.`); }
   }
   function alKartHtml(){
     const a = alOku(); if(!a.liste.length) return '';
@@ -232,12 +259,13 @@ const Takip = (()=>{
       <div class="crumb"><b>Ana Sayfa</b><span class="sep">›</span>Alışkanlıklarım</div>
       ${sekmeler('aliskanlik')}
       <div class="tk-giris"><h2>Alışkanlıklarım</h2><p>Devam etmek istediğiniz amelleri ekleyin; her gün yaptıkça işaretleyin. <i>«Amellerin Allah katında en sevimlisi, az da olsa devamlı olanıdır.»</i></p></div>
+      ${seriKartHtml()}
       ${a.liste.length ? `<div class="tk-kutu tk-ozet tk-ozet-al"><b>${tamam} / ${a.liste.length}</b><span>bugün tamamlandı</span></div>` : ''}
       <div class="al-liste">${a.liste.map(x=>{
         const s = seri(a, x.id), bugunMu = yapildi(a, b, x.id);
         return `<div class="al-satir${bugunMu ? ' al-tamam' : ''}">
           <div class="al-ust"><div class="al-ad">${e(x.ad)}</div>
-            ${duzenleme ? `<button type="button" class="tp-link tp-tehlike" data-al="sil" data-id="${x.id}">Sil</button>` : `<div class="al-seri">${s ? `${s} gündür` : ''}${ayToplam(a, x.id) ? `<small>bu ay ${ayToplam(a, x.id)} gün</small>` : ''}</div>`}</div>
+            ${duzenleme ? `<button type="button" class="tp-link tp-tehlike" data-al="sil" data-id="${x.id}">Sil</button>` : `<div class="al-seri">${s ? `${s} gündür` : ''}${ayToplam(a, x.id) ? `<small>bu ay ${ayToplam(a, x.id)} gün${enUzun(a, x.id) > Math.max(s, 1) ? ` · en uzun ${enUzun(a, x.id)}` : ''}</small>` : ''}</div>`}</div>
           <div class="al-alt">
             <div class="al-gunler">${gunler.map(g=>`<button type="button" class="al-gun${yapildi(a, g.anahtar, x.id) ? ' dolu' : ''}" data-al="gun" data-id="${x.id}" data-gun="${g.anahtar}" aria-pressed="${yapildi(a, g.anahtar, x.id)}" aria-label="${g.ad} ${g.gun}"><span>${g.ad}</span><i>${yapildi(a, g.anahtar, x.id) ? '✓' : g.gun}</i></button>`).join('')}</div>
             <button type="button" class="al-yaptim${bugunMu ? ' dolu' : ''}" data-al="gun" data-id="${x.id}" data-gun="${b}" aria-pressed="${bugunMu}">${bugunMu ? '✓ Yapıldı' : 'Yaptım'}</button>
@@ -434,6 +462,17 @@ const Takip = (()=>{
 .tk-gizli{ text-align:center; font-size:12px; color:var(--ink-soft); max-width:560px; margin:4px auto 0; }
 .tk-pencere .tk-hesap{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
 .tk-aciklama{ font-size:13px; color:var(--ink-soft); line-height:1.55; margin:0 0 10px; }
+.seri-kart{ display:grid; grid-template-columns:1fr auto; gap:6px 18px; align-items:center; border:1px solid var(--gold-soft); background:linear-gradient(135deg, var(--paper-card), var(--info-bg)); }
+.seri-ana{ display:flex; align-items:center; gap:12px; }
+.seri-isaret{ font-size:1.7rem; color:var(--gold-text); line-height:1; }
+.seri-ana b{ font-family:'Salavat','Inter',sans-serif; font-size:2.6rem; line-height:1; color:var(--crimson-dark); font-variant-numeric:lining-nums; }
+.seri-ana span:last-child{ font-size:13.5px; line-height:1.3; color:var(--ink-soft); }
+.seri-yan{ display:flex; gap:16px; text-align:center; }
+.seri-yan b{ display:block; font-family:'Salavat','Inter',sans-serif; font-size:1.25rem; color:var(--crimson-dark); font-variant-numeric:lining-nums; }
+.seri-yan span{ font-size:11.5px; color:var(--ink-soft); }
+.seri-durum{ grid-column:1 / -1; margin:4px 0 0; font-size:13px; color:var(--ink-soft); }
+.seri-bugun .seri-durum{ color:var(--gold-text); font-weight:600; }
+@media (max-width:420px){ .seri-kart{ grid-template-columns:1fr; } .seri-yan{ justify-content:flex-start; } }
 .tk-ozet-al{ display:flex; align-items:baseline; justify-content:center; gap:8px; }
 .tk-ozet-al b{ font-family:'Salavat','Inter',sans-serif; font-size:1.5rem; color:var(--crimson-dark); font-variant-numeric:lining-nums; }
 .tk-ozet-al span{ color:var(--ink-soft); }

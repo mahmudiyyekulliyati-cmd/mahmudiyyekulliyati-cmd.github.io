@@ -21,6 +21,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Evrâd-ı Mahmûdiyye Külliyâtı">
 <link rel="canonical" href="https://evradimahmudiyye.com/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Evrâd-ı Mahmûdiyye Külliyâtı","alternateName":"Evrâd-ı Mahmûdiyye","url":"https://evradimahmudiyye.com/","inLanguage":"tr"}</script>
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
@@ -1425,9 +1426,28 @@ function okunduDegistir(key){
   const i = l.indexOf(key);
   if(i>=0) l.splice(i,1); else l.push(key);
   o[t] = l;
-  const gunler = Object.keys(o).sort(); while(gunler.length > 90) delete o[gunler.shift()];
+  const gunler = Object.keys(o).sort(); while(gunler.length > 400) delete o[gunler.shift()];
   jsonYaz('em_okunan', o);
   return i<0;
+}
+// En uzun okuma serisi: kayıtlardaki en uzun aralıksız gün sayısı (eski rekor em_seri_rekor'da saklanır)
+function enUzunSeri(){
+  const o = okunanlar(), gunler = Object.keys(o).filter(g=> (o[g]||[]).length).sort();
+  let en = 0, n = 0, onceki = null;
+  gunler.forEach(g=>{
+    const t = new Date(g + 'T12:00:00');
+    n = (onceki && Math.round((t - onceki) / 86400000) === 1) ? n + 1 : 1;
+    if(n > en) en = n; onceki = t;
+  });
+  const rekor = Number(jsonOku('em_seri_rekor', 0)) || 0;
+  if(en > rekor) jsonYaz('em_seri_rekor', en);
+  return Math.max(en, rekor);
+}
+// Seri dönüm noktaları için tebrik
+function seriTebrik(n){
+  const ozel = {7:'Bir haftadır', 21:'Yirmi bir gündür', 40:'Kırk gündür', 100:'Yüz gündür', 365:'Bir senedir'};
+  if(ozel[n]) return `Mâşâallah! ${ozel[n]} aralıksız vird okuyorsunuz. Allah devâmını nasîb etsin.`;
+  return n > 1 ? `Allah kabul etsin. ${n} gündür aralıksız vird okuyorsunuz.` : 'Allah kabul etsin.';
 }
 function seriGunSayisi(){
   const o = okunanlar(); const d = new Date(); let n = 0;
@@ -2334,12 +2354,15 @@ const VakitBildirim = (()=>{
         if(a.onceden > 0 && zaman - a.onceden*60000 > simdi) plan.push({zaman: zaman - a.onceden*60000, baslik:`${x.ad} vaktine ${a.onceden} dakika kaldı`, govde:`${yerAdi()} · ${x.ad} ${saat}`});
       });
     }
-    // Mübârek gün ve geceler: kandil günü sabah 10:00'da, diğerleri bir gün önce 20:00'de
+    // Mübârek gün ve geceler: bir gün önce 20:00'de «Yarın …», kandil günü ayrıca sabah 10:00'da «Bu akşam …».
+    // Bildirime dokununca o günün duâ ve amelleri açılır.
     if(a.mubarek !== false){
       yaklasanGunler(12).filter(g=> g.kalan <= 31).forEach(g=>{
-        const d = jdToGregorianDate(g.gosterJD);
-        const zaman = g.gece ? new Date(d.getFullYear(), d.getMonth(), d.getDate(), 10, 0).getTime() : new Date(d.getFullYear(), d.getMonth(), d.getDate()-1, 20, 0).getTime();
-        if(zaman > simdi) plan.push({zaman, baslik: g.gece ? `Bu akşam ${g.ad}` : `Yarın ${g.ad}`, govde: `${g.ad} mübârek olsun. Okunacak duâ ve ameller sitede.`});
+        const d = jdToGregorianDate(g.gosterJD), url = '/mubarek-gunler/' + g.key;
+        const once = new Date(d.getFullYear(), d.getMonth(), d.getDate()-1, 20, 0).getTime();
+        if(once > simdi) plan.push({zaman: once, url, baslik: g.gece ? `Yarın akşam ${g.ad}` : `Yarın ${g.ad}`, govde: `${g.ad} yaklaşıyor. Okunacak duâ ve amelleri görmek için dokunun.`});
+        const gunu = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 10, 0).getTime();
+        if(g.gece && gunu > simdi) plan.push({zaman: gunu, url, baslik: `Bu akşam ${g.ad}`, govde: `${g.ad} mübârek olsun. Okunacak duâ ve ameller için dokunun.`});
       });
     }
     return plan.sort((p,q)=> p.zaman - q.zaman).slice(0, 400);
@@ -2467,7 +2490,7 @@ const VakitBildirim = (()=>{
         <div class="form-field"><label for="vbOnceden">Hatırlatma</label>
           <select id="vbOnceden">${[[0,'Sadece vakit girince'],[10,'Ayrıca 10 dakika önce'],[15,'Ayrıca 15 dakika önce'],[30,'Ayrıca 30 dakika önce'],[45,'Ayrıca 45 dakika önce']].map(([v,t])=>`<option value="${v}" ${a.onceden===v?'selected':''}>${t}</option>`).join('')}</select>
         </div>
-        <label class="vb-sesli"><input type="checkbox" id="vbMubarek" ${a.mubarek!==false?'checked':''}> <span><b>Mübârek gün ve geceleri hatırlat</b><small>Kandil günü sabah «Bu akşam Regâib Kandili», bayram ve arefeden bir gün önce akşam bildirim gelir.</small></span></label>
+        <label class="vb-sesli"><input type="checkbox" id="vbMubarek" ${a.mubarek!==false?'checked':''}> <span><b>Mübârek gün ve geceleri hatırlat</b><small>Bir gün önce akşam «Yarın akşam Regâib Kandili», kandil günü sabah da «Bu akşam …» bildirimi gelir; dokununca o günün duâ ve amelleri açılır.</small></span></label>
         <label class="vb-sesli"><input type="checkbox" id="vbRamazan" ${a.ramazan!==false?'checked':''}> <span><b>Ramazan'da sahur ve iftar hatırlat</b><small>İmsaktan 45 dakika önce «Sahur vakti», akşam ezanında «İftar vakti» bildirimi gelir.</small></span></label>
         <label class="vb-sesli"><input type="checkbox" id="vbSesli" ${a.sesli?'checked':''}> <span><b>Site açıkken vakti sesli söyle</b><small>Örneğin «Öğle namazı vakti girdi». Site ekranda açık olmalıdır.</small></span></label>
         <button type="button" class="tp-link" data-vb="dinle">▶ Örnek dinle</button>
@@ -4151,7 +4174,7 @@ function renderVirdContent(item, focusIdx, yenidenCiz){
     const oldu = okunduDegistir(key);
     okBtn.classList.toggle('aktif', oldu); okBtn.setAttribute('aria-pressed', String(oldu));
     okBtn.innerHTML = okunduIcerik(oldu);
-    if(oldu){ const n = seriGunSayisi(); bildirimGoster(n>1 ? `Allah kabul etsin. ${n} gündür aralıksız vird okuyorsunuz.` : 'Allah kabul etsin.'); }
+    if(oldu){ const n = seriGunSayisi(); enUzunSeri(); bildirimGoster(seriTebrik(n)); }
   };
   document.getElementById('ekranBtn').onclick = ()=> EkranAcik.degistir();
   document.getElementById('zikirBtn').onclick = ()=> Zikirmatik.ac();
@@ -4330,6 +4353,12 @@ if(!DOSYA_MODU && /^#\//.test(location.hash)){ try{ history.replaceState(null, '
 sonIslenenRota = rotaAnahtari();
 route();
 erisilebilirlikUygula();
+// Ana ekran kısayolu: «/?ac=zikirmatik» zikirmatiği açar (adres temizlenir)
+if(/[?&]ac=zikirmatik(&|$)/.test(location.search)){
+  try{ history.replaceState(null, '', location.pathname + location.hash); }catch(e){}
+  const zmAc = ()=> (typeof Zikirmatik !== 'undefined') ? Zikirmatik.ac() : setTimeout(zmAc, 150);
+  zmAc();
+}
 
 /* Çevrimdışı kullanım (yalnızca sitede yayındayken; dosyadan açıldığında çalışmaz) */
 try{ VakitBildirim.sesliBaslat(); }catch(e){}

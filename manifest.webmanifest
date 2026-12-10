@@ -37,8 +37,9 @@
   ],
   "shortcuts": [
     {
-      "name": "Kur'ân-ı Kerîm",
-      "url": "/#/kuran",
+      "name": "Sabah Namazı Virdi",
+      "short_name": "Sabah virdi",
+      "url": "/gunluk/5",
       "icons": [
         {
           "src": "assets/icon-192.png",
@@ -47,8 +48,31 @@
       ]
     },
     {
-      "name": "Evrâd & Zikirler",
-      "url": "/#/evrad",
+      "name": "Akşam Namazı Virdi",
+      "short_name": "Akşam virdi",
+      "url": "/gunluk/11",
+      "icons": [
+        {
+          "src": "assets/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Zikirmatik",
+      "short_name": "Zikirmatik",
+      "url": "/?ac=zikirmatik",
+      "icons": [
+        {
+          "src": "assets/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Kur'ân-ı Kerîm",
+      "short_name": "Kur'ân",
+      "url": "/kuran",
       "icons": [
         {
           "src": "assets/icon-192.png",
