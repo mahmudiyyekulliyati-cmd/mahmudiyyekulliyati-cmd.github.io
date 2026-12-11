@@ -42,7 +42,6 @@ const Topluluk = (()=>{
 
   /* ---------------- yardımcılar ---------------- */
   function mod(){
-    if(window.UYGULAMA_ICI) return 'kapali';   // çevrimdışı Android uygulamasında topluluk yok
     if(typeof TOPLULUK_API !== 'undefined' && TOPLULUK_API) return 'bulut';
     if(location.protocol==='file:' || ['localhost','127.0.0.1','[::1]'].includes(location.hostname)) return 'demo';
     return 'kapali';

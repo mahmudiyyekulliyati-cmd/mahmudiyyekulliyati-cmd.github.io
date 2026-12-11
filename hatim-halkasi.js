@@ -3,7 +3,7 @@
    «Okudum» der; 30 cüz okununca hatim tamamlanır. Veriler topluluk sunucusunda (D1) tutulur. */
 const HatimHalkasi = (()=>{
   // Çevrimdışı Android uygulamasında topluluk sunucusu kullanılmaz
-  const API = ()=> (typeof TOPLULUK_API!=='undefined' && TOPLULUK_API && !window.UYGULAMA_ICI) ? String(TOPLULUK_API).replace(/\/+$/,'') : '';
+  const API = ()=> (typeof TOPLULUK_API!=='undefined' && TOPLULUK_API) ? String(TOPLULUK_API).replace(/\/+$/,'') : '';
   const token = ()=>{ try{ return localStorage.getItem('em_oturum'); }catch(e){ return null; } };
   const e = (s)=> escapeHtml(String(s == null ? '' : s));
   let ben = undefined; // {uid, isim, dogrulandi, yonetici, moderator} | null

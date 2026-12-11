@@ -3382,7 +3382,7 @@ function renderIletisim(){
         </div>
         <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" style="position:absolute; left:-9999px;" aria-hidden="true">
         <label class="kvkk-onay"><input type="checkbox" id="contactKvkk" name="contactKvkk" required> <span><a href="/gizlilik">Kişisel Verilerin Korunması Aydınlatma Metni</a>'ni okudum; mesajıma cevap verilebilmesi için isim, e-posta ve mesajımın işlenmesini kabul ediyorum.</span></label>
-        ${typeof TURNSTILE_SITE_ANAHTARI!=='undefined' && TURNSTILE_SITE_ANAHTARI && TOPLULUK_API && !window.UYGULAMA_ICI ? '<div class="iletisim-robot" id="contactRobot"></div>' : ''}
+        ${typeof TURNSTILE_SITE_ANAHTARI!=='undefined' && TURNSTILE_SITE_ANAHTARI && TOPLULUK_API ? '<div class="iletisim-robot" id="contactRobot"></div>' : ''}
         <button type="submit" class="form-submit-btn" id="contactSubmit">Gönder</button>
         <span class="form-note" id="contactNote" role="status"></span>
       </form>
@@ -3400,7 +3400,7 @@ function renderIletisim(){
     if(!form.contactKvkk.checked){ not('Göndermek için Aydınlatma Metni onay kutusunu işaretleyin.'); form.contactKvkk.focus(); return; }
     if(form._gotcha.value) return; // otomatik (bot) gönderim
     if(Date.now() - acilis < 3000){ not('Lütfen birkaç saniye bekleyip tekrar deneyin.'); return; }
-    if(TOPLULUK_API && !window.UYGULAMA_ICI){
+    if(TOPLULUK_API){
       let robot = '';
       if(robotKutu){ robot = Topluluk.robot.cevap(robotKutu); if(!robot){ not('Lütfen robot olmadığınızı doğrulayın.'); return; } }
       const btn = document.getElementById('contactSubmit');

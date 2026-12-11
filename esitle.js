@@ -8,7 +8,7 @@ const Esitle = (()=>{
   const ANAHTARLAR = ['em_kaza', 'em_aliskanlik', 'em_okunan', 'em_zikir_defter', 'em_kuran', 'em_favoriler'];
   const ADLAR = {em_kaza:'Kaza takibi', em_aliskanlik:'Alışkanlıklar', em_okunan:'Vird okuma', em_zikir_defter:'Zikir defteri', em_kuran:"Kur'ân işareti ve hatimler", em_favoriler:'Favoriler'};
   // Çevrimdışı Android uygulamasında topluluk sunucusu kullanılmaz
-  const API = ()=> (typeof TOPLULUK_API!=='undefined' && TOPLULUK_API && !window.UYGULAMA_ICI) ? String(TOPLULUK_API).replace(/\/+$/,'') : '';
+  const API = ()=> (typeof TOPLULUK_API!=='undefined' && TOPLULUK_API) ? String(TOPLULUK_API).replace(/\/+$/,'') : '';
   const token = ()=>{ try{ return localStorage.getItem('em_oturum'); }catch(e){ return null; } };
   const ham = (k)=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } };
   const hamYaz = (k, v)=>{ try{ localStorage.setItem(k, v); }catch(e){} };
