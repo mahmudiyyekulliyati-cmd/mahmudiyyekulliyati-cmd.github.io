@@ -1135,9 +1135,9 @@ body.kuran-oynatici-acik .content{ padding-bottom:170px; }
 
 <script>
 /* Kaynak sayfası görselleri: kaynak/KOD/1.webp, 2.webp ... (kod → sayfa sayısı) */
-const KAYNAK_SAYFALARI = {"A50":12,"A64":3,"A84":8,"A87":3,"B09":4,"B11":2,"B18":4,"B25":2,"B66":4,"B73":14,"B84":3,"B90":2,"C00":8,"C01":12,"C02":2,"C03":3,"C04":3,"C05":1,"C07":8,"C08":2,"C09":4,"C24":5,"C25":6,"C26":5,"C31":3,"C55":5,"C56":5,"C61":10,"C65":2,"C67":10,"C92":9,"C95":7,"D00":1,"D01":5,"D02":2,"D03":4,"D04":7,"D05":6,"D06":2,"D07":2,"D08":4,"D09":10,"D10":6,"D11":7,"D18":1,"D28":2,"D32":3,"D33":6,"D41":2,"D82":1,"D83":4,"E00":4,"E01":3,"E02":4,"E06":2,"E07":2,"E08":3,"E09":4,"E46":2,"E47":3,"E70":9,"E71":3,"E72":1,"E78":5,"E79":4,"E80":9,"E81":2,"E82":9,"E83":2,"E84":7,"E88":2,"E89":5,"E90":1,"E91":2,"E92":6,"E93":5,"E94":6,"E95":9,"E97":2,"E98":5,"E99":3,"F00":5,"F01":7,"F02":1,"F03":7,"F04":2,"F05":1,"F46":2,"G78":2,"G95":6,"H09":8,"H11":5,"H12":1,"H13":1,"H14":3,"H54":4,"H55":5,"H58":5,"H78":1,"J37":1,"J39":10,"J55":12,"J56":5,"J57":3,"J58":1,"J59":1,"J60":22,"J61":1,"J62":2,"J63":6,"J64":3,"J65":2,"J66":1,"J67":2,"J68":1,"J69":1,"J70":3,"J71":2,"J72":2,"J73":2,"J74":1,"J75":2,"J77":1,"V01":9,"V02":3,"V03":7,"V04":10};
-/* 1.–4. virdlerin kendi bölüm (giriş) sayfaları */
-const VIRD_KAYNAK_KODU = {v1:"V01", v2:"V02", v3:"V03", v4:"V04"};   // bölüm giriş (kapak) sayfaları; duâ kodlarıyla karışmasın diye V ile başlar
+const KAYNAK_SAYFALARI = {"A02":1,"A07":2,"A11":18,"A15":7,"A19":6,"A20":3,"A22":6,"A25":2,"A37":2,"A42":7,"A50":12,"A51":2,"A55":2,"A57":3,"A59":2,"A61":2,"A62":1,"A64":3,"A67":2,"A71":19,"A77":28,"A78":3,"A83":2,"A84":8,"A85":5,"A87":3,"A89":2,"A97":3,"B06":2,"B09":4,"B11":2,"B18":4,"B25":2,"B28":2,"B29":23,"B32":14,"B47":2,"B55":2,"B58":7,"B65":4,"B66":4,"B73":14,"B76":9,"B81":2,"B83":1,"B84":3,"B87":4,"B90":2,"C00":8,"C01":12,"C02":2,"C03":3,"C04":3,"C05":1,"C07":8,"C08":2,"C09":4,"C11":3,"C19":19,"C20":29,"C21":34,"C24":5,"C25":6,"C26":5,"C31":3,"C32":1,"C33":1,"C52":2,"C54":2,"C55":5,"C56":5,"C61":10,"C65":2,"C67":10,"C75":5,"C76":4,"C77":3,"C79":3,"C92":9,"C95":7,"D00":1,"D01":5,"D02":2,"D03":4,"D04":7,"D05":6,"D06":2,"D07":2,"D08":4,"D09":10,"D10":6,"D11":7,"D18":1,"D22":4,"D23":3,"D24":7,"D25":6,"D26":4,"D27":7,"D28":2,"D29":13,"D31":1,"D32":3,"D33":6,"D35":3,"D39":2,"D41":2,"D45":2,"D48":1,"D49":3,"D60":7,"D63":2,"D70":5,"D80":10,"D82":1,"D83":4,"D88":5,"E00":4,"E01":3,"E02":4,"E06":2,"E07":2,"E08":3,"E09":4,"E11":10,"E21":11,"E22":2,"E23":4,"E30":8,"E37":14,"E40":8,"E46":2,"E47":3,"E66":2,"E68":12,"E70":9,"E71":3,"E72":1,"E78":5,"E79":4,"E80":9,"E81":2,"E82":9,"E83":2,"E84":7,"E88":2,"E89":5,"E90":1,"E91":2,"E92":6,"E93":5,"E94":6,"E95":9,"E96":2,"E97":2,"E98":5,"E99":3,"F00":5,"F01":7,"F02":1,"F03":7,"F04":2,"F05":1,"F08":6,"F11":10,"F16":5,"F19":3,"F25":7,"F26":3,"F33":18,"F35":2,"F36":3,"F37":3,"F40":13,"F41":8,"F42":2,"F43":2,"F44":13,"F46":2,"F50":3,"F61":9,"F64":6,"F65":1,"F66":1,"F69":2,"G02":61,"G17":6,"G27":2,"G61":12,"G62":5,"G65":1,"G67":2,"G77":5,"G78":2,"G80":3,"G84":14,"G85":3,"G88":39,"G93":1,"G95":6,"G99":3,"H00":2,"H02":3,"H03":47,"H09":8,"H11":5,"H12":1,"H13":1,"H14":3,"H22":1,"H54":4,"H55":5,"H58":5,"H66":3,"H78":1,"H89":2,"H99":2,"J02":2,"J04":52,"J06":1,"J07":2,"J08":2,"J09":1,"J10":2,"J11":30,"J12":35,"J14":4,"J26":2,"J28":10,"J29":6,"J34":7,"J37":1,"J39":10,"J55":12,"J56":5,"J57":3,"J58":1,"J59":1,"J60":22,"J61":1,"J62":2,"J63":6,"J64":3,"J65":2,"J66":1,"J67":2,"J68":1,"J69":1,"J70":3,"J71":2,"J72":2,"J73":2,"J74":1,"J75":2,"J77":1,"V01":9,"V02":3,"V03":7,"V04":10,"V05":5,"V06":24,"V07":8,"V14":3};
+/* Virdlerin kendi bölüm (giriş) sayfaları; aynı bölümü paylaşan virdler aynı kodu kullanır */
+const VIRD_KAYNAK_KODU = {v1:"V01", v2:"V02", v3:"V03", v4:"V04", v5:"V05", v6:"V06", v7:"V07", v10:"V07", v12:"V06", v14:"V14"};   // bölüm giriş (kapak) sayfaları; duâ kodlarıyla karışmasın diye V ile başlar
 </script>
 <script src="data/vird-ozet.js"></script>
 <script src="data/kuran-liste.js"></script>
@@ -3824,7 +3824,8 @@ function kaynakcaKayitlariOlustur(){
     if(liste.some(g=>g.kod===kod) || !KAYNAK_SAYFALARI[kod] || !MASTER_DATA[vk]) return;
     const grp = FIHRIST.find(g=>g.items.some(i=>i.key===vk));
     const item = grp ? grp.items.find(i=>i.key===vk) : null;
-    const dua = { title: VIRD_TITLES[vk] + ' — bölüm giriş sayfaları', codes:[kod], sources:[] };
+    const adlar = Object.keys(VIRD_KAYNAK_KODU).filter(k=>VIRD_KAYNAK_KODU[k]===kod).map(k=>VIRD_TITLES[k]).join(' ve ');
+    const dua = { title: adlar + ' — bölüm giriş sayfaları', codes:[kod], sources:[] };
     const kayit = { key:vk, idx:0, groupKey: grp?grp.groupKey:null, itemNo: item?item.no:null, dua };
     liste.push({ kod, baslik: dua.title, kayitlar:[kayit], enIyiDua: kayit });
   });
@@ -4270,6 +4271,12 @@ function openGallery(kodlar, title){
   lbState = { imgs, idx:0, title: title||'' };
   renderLightbox();
 }
+// Uygulamanın içinde bulunmayan kitap sayfaları siteden açılır; o da olmazsa uyarı gösterilir
+function lbGorselHatasi(img){
+  const yol = img.getAttribute('src');
+  if(location.hostname==='uygulama.evradimahmudiyye.com' && yol.startsWith('kaynak/')){ img.src = 'https://evradimahmudiyye.com/' + yol; return; }
+  img.replaceWith(Object.assign(document.createElement('div'),{className:'lb-hata',textContent:'Sayfa yüklenemedi. İnternet bağlantınızı kontrol edin.'}));
+}
 function renderLightbox(){
   const { imgs, idx, title } = lbState;
   const box = document.getElementById('modalBox');
@@ -4281,7 +4288,7 @@ function renderLightbox(){
       </div>
       <div class="lightbox-stage">
         <button class="lb-nav lb-prev" ${idx<=0?'disabled':''} onclick="lbStep(-1)" aria-label="Önceki sayfa">‹</button>
-        <img src="${imgs[idx]}" alt="${escapeHtml(title)} — kaynak sayfası ${idx+1}" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'lb-hata',textContent:'Sayfa yüklenemedi. İnternet bağlantınızı kontrol edin.'}))">
+        <img src="${imgs[idx]}" alt="${escapeHtml(title)} — kaynak sayfası ${idx+1}" decoding="async" onerror="lbGorselHatasi(this)">
         <button class="lb-nav lb-next" ${idx>=imgs.length-1?'disabled':''} onclick="lbStep(1)" aria-label="Sonraki sayfa">›</button>
       </div>
       ${imgs.length>1 && imgs.length<=24?`<div class="lb-dots">${imgs.map((_,i)=>`<button class="lb-dot ${i===idx?'active':''}" onclick="lbGoto(${i})"></button>`).join('')}</div>`:''}
