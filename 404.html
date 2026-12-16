@@ -395,6 +395,27 @@ h1,h2,h3,h4{ font-family:'Salavat','Cormorant Garamond', serif; font-weight:600;
 .lb-dots{ display:flex; gap:6px; margin-top:16px; flex-wrap:wrap; justify-content:center; max-width:100%; }
 .lb-dot{ width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,.3); cursor:pointer; border:none; padding:0; }
 .lb-dot.active{ background:#e7d7ab; }
+/* Esmâ-i Hüsnâ */
+.esma-giris{ text-align:center; background:var(--paper-card); border:1px solid var(--line); border-radius:16px; padding:22px 20px 18px; margin-bottom:18px; }
+.esma-giris .arabic{ text-align:center; color:var(--crimson-dark); line-height:1.9; }
+.esma-giris h2{ font-family:'Cormorant Garamond',serif; color:var(--crimson-dark); font-size:1.7rem; font-weight:600; margin:2px 0 8px; }
+.esma-giris p{ margin:0 auto; max-width:620px; color:var(--ink); font-family:'Salavat','EB Garamond',serif; font-size:16px; line-height:1.55; text-wrap:balance; }
+.esma-giris small, .esma-not{ display:block; margin-top:8px; color:var(--ink-soft); font-size:13.5px; font-variant-numeric:lining-nums; }
+.esma-izgara{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+.esma-kart{ position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; min-height:132px; padding:20px 8px 14px; background:var(--paper-card); border:1px solid var(--line); border-radius:14px; text-decoration:none; color:var(--ink); transition:border-color .15s; scroll-margin:140px; }
+.esma-kart:hover, .esma-kart:focus-visible{ border-color:var(--crimson); }
+.esma-kart .arabic{ text-align:center; font-size:1.6rem; line-height:1.8; color:var(--crimson-dark); }
+.esma-kart b{ font-family:'Salavat','EB Garamond',serif; font-size:15.5px; font-weight:600; line-height:1.25; }
+.esma-no{ position:absolute; top:8px; left:11px; font-family:'Inter',sans-serif; font-size:11.5px; font-weight:600; color:var(--gold-text); font-variant-numeric:lining-nums; }
+.esma-not{ text-align:center; max-width:620px; margin:20px auto 0; line-height:1.5; }
+.esma-tek{ text-align:center; background:var(--paper-card); border:1px solid var(--line); border-radius:16px; padding:30px 20px 26px; }
+.esma-tek .arabic{ text-align:center; font-size:clamp(2.6rem,10vw,4rem); line-height:1.9; color:var(--crimson-dark); }
+.esma-tek h2{ font-family:'Cormorant Garamond',serif; color:var(--crimson-dark); font-size:2rem; font-weight:600; margin:4px 0 8px; }
+.esma-tek p{ margin:0 auto 14px; max-width:520px; font-family:'Salavat','EB Garamond',serif; font-size:18px; line-height:1.5; text-wrap:balance; }
+.esma-ebced{ color:var(--ink-soft); font-size:14px; margin-bottom:16px; font-variant-numeric:lining-nums; } .esma-ebced b{ color:var(--crimson-dark); font-size:17px; }
+.esma-dugmeler{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+.esma-gec{ display:flex; justify-content:space-between; gap:10px; margin-top:16px; } .esma-gec a{ text-decoration:none; }
+@media (max-width:520px){ .esma-izgara{ grid-template-columns:repeat(2,1fr); gap:10px; } }
 /* Kaynak sayfalarının ortak anteti: görselin aslına dokunulmaz, çerçeve burada çizilir */
 .antet{ width:100%; box-sizing:border-box; background:#fffaf0; color:#5b4c3f; border-radius:6px; padding:12px; box-shadow:0 20px 60px rgba(0,0,0,.5); }
 .antet-ic{ margin:3px; border:1px solid #a8823a; outline:1px solid #e0cb95; outline-offset:3px; padding:16px 18px 12px; display:flex; flex-direction:column; align-items:center; text-align:center; }
@@ -1157,6 +1178,7 @@ const VIRD_KAYNAK_KODU = {v1:"V01", v2:"V02", v3:"V03", v4:"V04", v5:"V05", v6:"
 <script src="data/vird-ozet.js"></script>
 <script src="data/kuran-liste.js"></script>
 <script src="data/mubarek-gunler.js"></script>
+<script src="data/esma.js"></script>
 <script src="sayfa-bilgi.js"></script>
 <script src="sesli-oda.js"></script>
 <script src="topluluk.js"></script>
@@ -1166,6 +1188,7 @@ const VIRD_KAYNAK_KODU = {v1:"V01", v2:"V02", v3:"V03", v4:"V04", v5:"V05", v6:"
 <script src="takip.js"></script>
 <script src="ramazan.js"></script>
 <script src="hatim-halkasi.js"></script>
+<script src="esma.js"></script>
 <script src="esitle.js"></script>
 <script src="ziyaret.js"></script>
 <script>
@@ -1595,6 +1618,7 @@ function route(){
     }
     if(bolum==='kaza' || bolum==='aliskanlik' || bolum==='ozet'){ activeSection = 'anasayfa'; buildTopnav(); closeGlobalSearch(); bolum==='kaza' ? Takip.renderKaza() : bolum==='ozet' ? Takip.renderOzet() : Takip.renderAliskanlik(); return; }
     if(bolum==='ramazan'){ activeSection = 'evrad'; buildTopnav(); closeGlobalSearch(); Ramazan.render(parca[1]); return; }
+    if(bolum==='esma-i-husna'){ activeSection = 'evrad'; buildTopnav(); closeGlobalSearch(); Esma.render(parca[1]); return; }
     if(bolum==='hatim-halkasi'){ activeSection = 'kuran'; buildTopnav(); closeGlobalSearch(); HatimHalkasi.render(parca[1]); return; }
     if(bolum==='mubarek-gunler'){ activeSection = 'evrad'; buildTopnav(); closeGlobalSearch(); renderMubarekGunler(parca[1]); return; }
     if(bolum==='kaynakca' && parca[1]==='kod' && parca[2]){ gotoKaynakcaEntry(parca[2]); return; }
@@ -3645,6 +3669,7 @@ function runGlobalSearch(qraw){
   // Sûre isimleri
   const sureler = (kelimeler.length && !niyet && (AKTIF_ARAMA_BOLUMU==='hepsi' || AKTIF_ARAMA_BOLUMU==='kuran'))
     ? QURAN_DATA.surahs.filter(s=> kelimeler.every(k=>aramaNormal(s.tr+' suresi').includes(k))) : [];
+  const esmalar = (kelimeler.length && !niyet && AKTIF_ARAMA_BOLUMU==='hepsi') ? Esma.ara(kelimeler) : [];
   // Önce başlıkta geçenler, sonra metinde geçenler
   const baslikta = [], metinde = [];
   if(AKTIF_ARAMA_BOLUMU!=='kuran') aramaIndeksi().forEach(k=>{
@@ -3653,7 +3678,7 @@ function runGlobalSearch(qraw){
     else if(eslesir(k.metin)) metinde.push(k);
   });
   const hits = baslikta.concat(metinde);
-  const toplam = hits.length + sureler.length;
+  const toplam = hits.length + sureler.length + esmalar.length;
   if(toplam===0){ resultsEl.innerHTML = `<div class="search-empty">Sonuç bulunamadı.</div>`; return; }
   const LIMIT = 60;
   resultsEl.innerHTML = `<div class="search-empty" style="padding:0 2px 10px;">${toplam} sonuç${toplam>LIMIT?` (ilk ${LIMIT} tanesi gösteriliyor)`:''}</div><div class="search-results">`
@@ -3661,6 +3686,11 @@ function runGlobalSearch(qraw){
     <div class="search-result" data-sure="${s.no}">
       <div class="sr-vird">Kur'ân-ı Kerîm</div>
       <div class="sr-title">${s.no}. ${s.tr} Sûresi</div>
+    </div>`).join('')
+    + esmalar.slice(0,10).map(x=>`
+    <div class="search-result" data-esma="${x.yol}">
+      <div class="sr-vird">Esmâ-i Hüsnâ</div>
+      <div class="sr-title">${x.ad}</div>
     </div>`).join('')
     + hits.slice(0,LIMIT).map(h=>`
     <div class="search-result" data-vk="${h.vk}" data-idx="${h.idx}">
@@ -3670,6 +3700,7 @@ function runGlobalSearch(qraw){
   resultsEl.querySelectorAll('.search-result').forEach(r=>{
     r.onclick = ()=>{
       closeGlobalSearch();
+      if(r.dataset.esma){ yolaGit(r.dataset.esma); return; }
       if(r.dataset.sure){
         activeSection = 'kuran'; buildTopnav();
         renderSurah(QURAN_DATA.surahs.find(x=>x.no===Number(r.dataset.sure)));
@@ -3736,6 +3767,15 @@ function muhtelifEtiketBariHtml(){
     ${chips}
   </div>`;
 }
+// Evrâd & Zikirler sekmeleri: vird grupları ve Esmâ-i Hüsnâ
+function evradSekmeleriHtml(aktif){
+  const sekme = (k, ad, sayi)=> `<button type="button" role="tab" class="evrad-sekme${k===aktif?' aktif':''}" aria-selected="${k===aktif}" data-grup="${k}">${ad}<span class="evrad-sekme-sayi">${sayi}</span></button>`;
+  return `<div class="evrad-sekmeler" role="tablist" aria-label="Evrâd grupları">${FIHRIST.map(g=> sekme(g.groupKey, g.name, g.items.filter(i=>i.ready).length + '/' + g.items.length)).join('')}${sekme('esma-i-husna', 'Esmâ-i Hüsnâ', ESMA_LISTE.length)}</div>`;
+}
+function evradSekmeleriBagla(){
+  document.querySelectorAll('.evrad-sekme').forEach(b=> b.onclick = ()=> b.dataset.grup==='esma-i-husna' ? yolaGit('esma-i-husna') : renderVirdGroupList(b.dataset.grup));
+  const a = document.querySelector('.evrad-sekme.aktif'); if(a && a.parentNode.scrollWidth > a.parentNode.clientWidth) a.parentNode.scrollLeft = a.offsetLeft - 16;
+}
 function renderVirdGroupList(groupKey){
   kulliyatVird = null;
   activeSection = groupKey; buildTopnav();
@@ -3754,12 +3794,12 @@ function renderVirdGroupList(groupKey){
   }
   document.getElementById('content').innerHTML = `
     <div class="crumb"><b>Evrâd & Zikirler</b><span class="sep">›</span>${grp.name}</div>
-    <div class="evrad-sekmeler" role="tablist" aria-label="Evrâd grupları">${FIHRIST.map(g=>`<button type="button" role="tab" class="evrad-sekme${g.groupKey===groupKey?' aktif':''}" aria-selected="${g.groupKey===groupKey}" data-grup="${g.groupKey}">${g.name}<span class="evrad-sekme-sayi">${g.items.filter(i=>i.ready).length}/${g.items.length}</span></button>`).join('')}</div>
+    ${evradSekmeleriHtml(groupKey)}
     ${etiketBari}
     ${fihristListHtml([gosterilecekGrp], false)}
     ${footerHtml()}`;
   wireFihristList(groupKey);
-  document.querySelectorAll('.evrad-sekme').forEach(b=> b.onclick = ()=> renderVirdGroupList(b.dataset.grup));
+  evradSekmeleriBagla();
   if(groupKey==='muhtelif'){
     document.querySelectorAll('.etiket-chip').forEach(chip=>{
       chip.onclick = ()=>{
@@ -4362,7 +4402,7 @@ function erisilebilirlikUygula(kok){
   });
 }
 document.addEventListener('keydown', (e)=>{
-  if(e.key!=='Enter' && e.key!==' ') return;
+  if(e.defaultPrevented || (e.key!=='Enter' && e.key!==' ')) return;   // zikirmatik tuşu kendisi sayar, iki kez sayılmasın
   const t = e.target;
   if(!t || !t.matches || t.matches('button, a, input, textarea, select')) return;
   if(t.getAttribute('role')==='button'){ e.preventDefault(); t.click(); }

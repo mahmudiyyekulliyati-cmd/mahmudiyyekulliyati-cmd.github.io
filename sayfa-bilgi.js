@@ -68,6 +68,11 @@ function sayfaBilgisi(yol){
     if(g) return sonuc(`${g.ad} · Mübârek Gün ve Geceler`, `${g.ad}: ${g.not} Evrâd-ı Mahmûdiyye'ye göre bu ${g.tur === 'kandil' ? 'gece' : 'gün'} okunacak duâlar, kılınacak namazlar ve yapılacak ameller.`);
     return sonuc('Mübârek Gün ve Geceler', "Kandiller, Üç Aylar, Kadir Gecesi, Arefe, Bayramlar ve Âşûrâ: tarihleri ve Evrâd-ı Mahmûdiyye'ye göre okunacak duâ, namaz ve ameller.");
   }
+  if(b === 'esma-i-husna'){
+    const x = typeof ESMA_LISTE !== 'undefined' && p[1] ? ESMA_LISTE[Number(p[1]) - 1] : null;
+    if(x) return sonuc(`${x[1]} (${x[0]}) · Esmâ-i Hüsnâ`, `${x[1]}: ${x[2]} Esmâ-i Hüsnâ'nın ${Number(p[1])}. ismi; Arapçası, anlamı ve ebced değeri (${x[3]}).`);
+    return sonuc('Esmâ-i Hüsnâ', "Esmâ-i Hüsnâ: Allâh-u Te'âlâ'nın doksan dokuz güzel ismi; Arapçası, okunuşu, anlamı ve ebced değeriyle.");
+  }
   if(b === 'ramazan'){
     if(p[1] === 'zekat') return sonuc('Fitre ve Zekât Hesaplama · Ramazân-ı Şerîf', 'Fitre, fidye ve zekât hesaplayıcı: nisap (80,18 gram altın) kontrolü ve verilecek zekât miktarı. Hesap cihazınızda yapılır.');
     return sonuc('Ramazan İmsakiyesi · Ramazân-ı Şerîf', BOLUM_ACIKLAMALARI.ramazan);

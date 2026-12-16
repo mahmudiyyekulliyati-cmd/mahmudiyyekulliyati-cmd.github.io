@@ -52,6 +52,7 @@ const Zikirmatik = (()=>{
     { id:'salavat', ad:'Salavât-ı şerîfe', adimlar:[{ad:'Allâhümme salli alâ seyyidinâ Muhammed', ar:'اَللّٰهُمَّ صَلِّ عَلٰى سَيِّدِنَا مُحَمَّدٍ', hedef:100}] },
     { id:'tesbih', ad:'Sübhânallâhi ve bihamdihî', adimlar:[{ad:'Sübhânallâhi ve bihamdihî', ar:'سُبْحَانَ اللّٰهِ وَبِحَمْدِه۪', hedef:100}] },
     { id:'havkale', ad:'Lâ havle', adimlar:[{ad:'Lâ havle ve lâ kuvvete illâ billâh', ar:'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللّٰهِ', hedef:100}] },
+    { id:'esma', ad:'Esmâ-i Hüsnâ', adimlar:[{ad:'', ar:'', hedef:0}] },   // Esmâ-i Hüsnâ sayfasından seçilen isim (d.esma)
     { id:'serbest', ad:'Serbest', adimlar:[{ad:'Serbest zikir', ar:'', hedef:0}] },
   ];
   const CEVRE = 2*Math.PI*88;
@@ -59,7 +60,8 @@ const Zikirmatik = (()=>{
   function yukle(){
     if(d) return d;
     d = Object.assign({id:'tesbihat', adim:0, sayi:0, serbestHedef:0, toplam:0, titresim:true}, jsonOku('em_zikirmatik', {}));
-    if(!ZIKIRLER.some(z=>z.id===d.id)){ d.id = 'tesbihat'; d.adim = 0; d.sayi = 0; }
+    if(d.esma) ZIKIRLER.find(z=>z.id==='esma').adimlar = [d.esma];
+    if(!ZIKIRLER.some(z=>z.id===d.id) || (d.id==='esma' && !d.esma)){ d.id = 'tesbihat'; d.adim = 0; d.sayi = 0; }
     return d;
   }
   const kaydet = ()=> jsonYaz('em_zikirmatik', d);
@@ -151,6 +153,13 @@ const Zikirmatik = (()=>{
     const daire = document.querySelector('#zkPencere .zk-daire');
     if(daire){ daire.classList.remove('vurus'); void daire.offsetWidth; daire.classList.add('vurus'); }
   }
+  // Esmâ-i Hüsnâ'dan bir isimle aç: aynı isimse kalınan sayıdan sürer
+  function esmaAc(ad, ar, hedef){
+    yukle();
+    if(!(d.id==='esma' && d.esma && d.esma.ad===ad)){ d.id = 'esma'; d.adim = 0; d.sayi = 0; }
+    d.esma = {ad, ar, hedef}; ZIKIRLER.find(z=>z.id==='esma').adimlar = [d.esma];
+    kaydet(); ac();
+  }
   function ac(){
     yukle();
     kapat();
@@ -158,7 +167,7 @@ const Zikirmatik = (()=>{
     o.id = 'zkPencere'; o.className = 'zk-arka';
     o.innerHTML = `<div class="zk-pencere" role="dialog" aria-modal="true" aria-labelledby="zkBaslik">
       <div class="zk-bas"><h3 id="zkBaslik">Zikirmatik</h3><button type="button" class="modal-close" data-zk="kapat" aria-label="Kapat">✕</button></div>
-      <div class="zk-secimler" role="group" aria-label="Zikir seçimi">${ZIKIRLER.map(z=>`<button type="button" class="zk-cip" data-zk-sec="${z.id}">${z.ad}</button>`).join('')}</div>
+      <div class="zk-secimler" role="group" aria-label="Zikir seçimi">${ZIKIRLER.filter(z=> z.id!=='esma' || d.esma).map(z=>`<button type="button" class="zk-cip" data-zk-sec="${z.id}">${z.ad}</button>`).join('')}</div>
       <div class="zk-zikir"><div class="zk-ar" dir="rtl"></div><div class="zk-ad"></div></div>
       <div role="button" tabindex="0" class="zk-daire" aria-label="Zikri say (boşluk tuşu da sayar)">${HAPTIK_KATMAN}
         <svg class="zk-halka" viewBox="0 0 200 200" aria-hidden="true">
@@ -256,5 +265,5 @@ const Zikirmatik = (()=>{
     ciz(); const dr = o.querySelector('.zk-daire'); if(dr) dr.focus();
   }
   function kapat(){ const o = document.getElementById('zkPencere'); if(o) o.remove(); document.body.classList.remove('zk-acik'); }
-  return { ac, kapat };
+  return { ac, esmaAc, kapat };
 })();
