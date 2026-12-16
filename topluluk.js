@@ -798,8 +798,8 @@ const Topluluk = (()=>{
         <div class="tp-satir"><button class="tp-btn tp-btn-ana" data-tp="yasakli-kaydet">Kaydet</button></div>
       </details>` : ''}
       ${yon && arka.iletisimListe ? `<details class="tp-bildirimler" id="tpIletisim"><summary>İletişim formundan gelen mesajlar <span class="tp-sayac" id="tpIletisimSayi"></span></summary><div class="tp-iletisim-liste">Yükleniyor…</div></details>` : ''}
-      ${yon && arka.yaziPlani ? `<details class="tp-bildirimler" id="tpPlan"><summary>Zamanlı yazılar (Mirza) <span class="tp-sayac" id="tpPlanSayi"></span></summary>
-        <p class="tp-kucuk">Buradaki yazılar günü ve saati gelince «Mirza» adıyla kendiliğinden yayınlanır. Yayınlanmadan önce okuyup düzeltebilir ya da sıradan çıkarabilirsiniz.</p>
+      ${yon && kullanici.plan && arka.yaziPlani ? `<details class="tp-bildirimler" id="tpPlan"><summary>Zamanlı yazılar <span class="tp-sayac" id="tpPlanSayi"></span></summary>
+        <p class="tp-kucuk">Buradaki yazılar günü ve saati gelince kendiliğinden yayınlanır. Yayınlanmadan önce okuyup düzeltebilir ya da sıradan çıkarabilirsiniz.</p>
         <div class="tp-plan-liste"></div>
         <div class="tp-satir"><button class="tp-btn tp-btn-ana" data-tp="plan-yukle">Yazı paketi yükle</button><input type="file" id="tpPlanDosya" accept=".json,application/json" hidden></div>
       </details>` : ''}
