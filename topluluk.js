@@ -244,6 +244,9 @@ const Topluluk = (()=>{
       async yaziEkle(o){ const d = await istek('POST', '/api/yazilar', o); hemen('yazilar'); return d.id; },
       async yaziGuncelle(id, o){ await istek('PUT', kokYol('yazilar', id), o); hemen('yazilar'); },
       async yaziSil(id){ await istek('DELETE', kokYol('yazilar', id)); hemen('yazilar'); },
+      async yaziPlani(){ return (await istek('GET', '/api/yazi-plani')).yazilar.map(y=>({...y, zaman:tarih(y.zaman)})); },
+      yaziPlanla(l){ return istek('POST', '/api/yazi-plani', {yazilar:l}); },
+      yaziPlaniSil(id){ return istek('DELETE', '/api/yazi-plani/'+encodeURIComponent(id)); },
       yorumlariDinle(yaziId, cb, hata, kok='yazilar'){
         return yokla('yorum:'+kok+'|'+yaziId, ()=> istek('GET', kokYol(kok, yaziId)+'/yorumlar'), 30000,
           d=> cb(d.yorumlar.map(c=>({...c, tarih:tarih(c.tarih)}))), hata);
@@ -742,7 +745,7 @@ const Topluluk = (()=>{
       if(!yazilar.length){ kutu.innerHTML = `<div class="tp-bos">Henüz yazı paylaşılmadı.</div>`; return; }
       kutu.innerHTML = yazilar.map(y=>`
         <article class="yazi-kart" data-id="${esc(y.id)}">
-          <div class="yazi-kart-ust"><span class="tp-rozet">${esc(y.etiket||'Yazı')}</span><span class="tp-tarih" title="${esc(tamTarih(y.tarih))}">${esc(tarihYaz(y.tarih))}</span></div>
+          <div class="yazi-kart-ust"><span class="tp-rozet">${esc(y.etiket||'Yazı')}</span><span class="tp-tarih">${y.yazarUid ? esc(y.yazar)+' · ' : ''}</span><span class="tp-tarih" title="${esc(tamTarih(y.tarih))}">${esc(tarihYaz(y.tarih))}</span></div>
           <h3>${esc(y.baslik)}</h3>
           <p>${esc(ozet(y.govde, 220))}</p>
           <div class="yazi-kart-alt"><span class="tp-yorum-sayi" data-sayi="${esc(y.id)}">${sayaclar[y.id]!=null ? sayaclar[y.id]+' yorum' : ''}</span><span class="tp-devam">Devamını oku ›</span></div>
@@ -795,6 +798,11 @@ const Topluluk = (()=>{
         <div class="tp-satir"><button class="tp-btn tp-btn-ana" data-tp="yasakli-kaydet">Kaydet</button></div>
       </details>` : ''}
       ${yon && arka.iletisimListe ? `<details class="tp-bildirimler" id="tpIletisim"><summary>İletişim formundan gelen mesajlar <span class="tp-sayac" id="tpIletisimSayi"></span></summary><div class="tp-iletisim-liste">Yükleniyor…</div></details>` : ''}
+      ${yon && arka.yaziPlani ? `<details class="tp-bildirimler" id="tpPlan"><summary>Zamanlı yazılar (Mirza) <span class="tp-sayac" id="tpPlanSayi"></span></summary>
+        <p class="tp-kucuk">Buradaki yazılar günü ve saati gelince «Mirza» adıyla kendiliğinden yayınlanır. Yayınlanmadan önce okuyup düzeltebilir ya da sıradan çıkarabilirsiniz.</p>
+        <div class="tp-plan-liste"></div>
+        <div class="tp-satir"><button class="tp-btn tp-btn-ana" data-tp="plan-yukle">Yazı paketi yükle</button><input type="file" id="tpPlanDosya" accept=".json,application/json" hidden></div>
+      </details>` : ''}
       ${yon && arka.yedekIndir ? `<details class="tp-bildirimler"><summary>Yedekler</summary>
         <p class="tp-kucuk">Topluluk verileri her gece otomatik olarak gizli GitHub deposuna yedeklenir. Ayrıca bilgisayarınıza da yedek indirebilirsiniz.</p>
         <div class="tp-satir"><button class="tp-btn" data-tp="yedek-indir">Yedeği bilgisayara indir</button><button class="tp-btn" data-tp="yedek-al">Şimdi yedekle</button></div>
@@ -915,6 +923,55 @@ const Topluluk = (()=>{
       };
     }
 
+    // ---- zamanlı yazılar ----
+    const pl = document.getElementById('tpPlan');
+    if(pl){
+      const planSayi = (n)=>{ const s = document.getElementById('tpPlanSayi'); if(s) s.textContent = n ? `(${n})` : ''; };
+      const planCiz = async ()=>{
+        const kutu = pl.querySelector('.tp-plan-liste');
+        try{
+          const l = await arka.yaziPlani();
+          planSayi(l.length);
+          if(!l.length){ kutu.innerHTML = '<p class="tp-kucuk">Sırada yazı yok.</p>'; return; }
+          kutu.innerHTML = l.map(y=>`<div class="tp-bildirim" data-plan="${esc(y.id)}"><span>${esc(y.zaman.toLocaleDateString('tr-TR',{weekday:'long'}))} · ${esc(tamTarih(y.zaman))}</span><br><b>${esc(y.baslik)}</b>
+            <div class="tp-yorum-aksiyon"><button class="tp-link" data-plan-duzenle>Oku ve düzelt</button> · <button class="tp-link tp-tehlike" data-plan-sil>Sıradan çıkar</button></div><div class="tp-plan-form"></div></div>`).join('');
+          kutu.querySelectorAll('[data-plan]').forEach(k=>{
+            const y = l.find(x=> x.id===k.dataset.plan), alan = k.querySelector('.tp-plan-form');
+            k.querySelector('[data-plan-duzenle]').onclick = ()=>{
+              if(alan.firstChild){ alan.innerHTML = ''; return; }
+              kutu.querySelectorAll('.tp-plan-form').forEach(x=> x.innerHTML = '');
+              alan.innerHTML = yaziFormuHtml(y);
+              const f = alan.querySelector('form');
+              f.querySelector('#tpGovde').rows = 18;
+              f.querySelector('[data-tp="vazgec"]').onclick = ()=>{ alan.innerHTML = ''; };
+              f.onsubmit = async (e)=>{
+                e.preventDefault();
+                try{
+                  await arka.yaziPlanla([{ id:y.id, zaman:y.zaman.getTime(), baslik:f.querySelector('#tpBaslik').value.trim(), etiket:f.querySelector('#tpEtiket').value, govde:f.querySelector('#tpGovde').value.trim() }]);
+                  bildirimGoster('Yazı kaydedildi; günü gelince yayınlanacak.'); planCiz();
+                }catch(err){ bildirimGoster(hataMesaji(err)); }
+              };
+            };
+            k.querySelector('[data-plan-sil]').onclick = async ()=>{
+              if(!confirm(`«${y.baslik}» sıradan çıkarılsın mı? Yazı yayınlanmayacak.`)) return;
+              try{ await arka.yaziPlaniSil(y.id); planCiz(); }catch(e){ bildirimGoster(hataMesaji(e)); }
+            };
+          });
+        }catch(e){ kutu.textContent = hataMesaji(e); }
+      };
+      pl.addEventListener('toggle', ()=>{ if(pl.open) planCiz(); });
+      arka.yaziPlani().then(l=> planSayi(l.length)).catch(()=>{});
+      const dosya = document.getElementById('tpPlanDosya');
+      pl.querySelector('[data-tp="plan-yukle"]').onclick = ()=> dosya.click();
+      dosya.onchange = async ()=>{
+        const f = dosya.files[0]; dosya.value = ''; if(!f) return;
+        let l; try{ l = JSON.parse(await f.text()).yazilar; }catch(e){}
+        if(!Array.isArray(l) || !l.length){ bildirimGoster('Bu dosya bir yazı paketi değil.'); return; }
+        try{ const d = await arka.yaziPlanla(l); bildirimGoster(`${d.eklenen} yazı sıraya alındı.${d.atlanan ? ` ${d.atlanan} yazı atlandı (günü geçmiş ya da yayınlanmış).` : ''}`); planCiz(); }
+        catch(e){ bildirimGoster(hataMesaji(e)); }
+      };
+    }
+
     // ---- iletişim mesajları ----
     const il = document.getElementById('tpIletisim');
     const iletisimCiz = async ()=>{
@@ -962,7 +1019,7 @@ const Topluluk = (()=>{
       <article class="tp-yazi${resimMi?' tp-resim-sayfa':''}">
         <div class="yazi-kart-ust"><span class="tp-rozet">${esc(resimMi?'Resim':(y.etiket||'Yazı'))}</span><span class="tp-tarih">${esc(tamTarih(y.tarih))}${y.duzenlendi?' · düzenlendi':''}</span></div>
         <h2>${esc(y.baslik)}</h2>
-        <div class="tp-yazar">${esc(y.yazar||'Site Yönetimi')}</div>
+        <div class="tp-yazar">${y.yazarUid ? `<a class="tp-isim" href="/uye/${encodeURIComponent(y.yazarUid)}">${esc(y.yazar)}</a>` : esc(y.yazar||'Site Yönetimi')}</div>
         <div class="tp-yazi-govde" id="tpYaziGovde">${govdeHtml}</div>
         <div class="tp-yazi-aksiyon">
           <button class="tp-btn tp-tesekkur" id="tpTesekkur" aria-pressed="false">🤲 Allah razı olsun <span id="tpTesekkurSayi"></span></button>
