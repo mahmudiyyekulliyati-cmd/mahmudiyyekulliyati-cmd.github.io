@@ -6,7 +6,7 @@
    - Diğer dosyalar da önce internetten (4 sn) alınır; yoksa kayıtlı hâl açılır.
    - Kitap sayfası görselleri açıldıkça kaydedilir ve sürüm değişse de silinmez.
    - Topluluk ve Kur'ân sesleri gibi dış istekler önbelleğe alınmaz. */
-const SURUM = 'em-v63';
+const SURUM = 'em-v64';
 const ONBELLEK = SURUM;
 const GORSEL_ONBELLEK = 'em-kaynak-gorselleri';
 const TEMEL = [
